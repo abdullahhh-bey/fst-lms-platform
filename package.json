@@ -1,0 +1,24 @@
+{
+  "name": "futuresort-lms",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "FutureSort LMS: Admin, Teacher and Student portals with a shared meeting room (React + Vite, mock data layer).",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 5173",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1 --port 4173",
+    "test": "node tests/permissions.test.js"
+  },
+  "dependencies": {
+    "@fontsource/geist": "^5.2.8",
+    "lucide-react": "^1.84.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "react-router-dom": "^7.6.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.7.0",
+    "vite": "^6.3.5"
+  }
+}

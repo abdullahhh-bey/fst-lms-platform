@@ -1,0 +1,21 @@
+*,*::before,*::after{box-sizing:border-box}
+html,body{min-height:100%;margin:0}
+body{min-height:100vh;background:var(--bg);color:var(--tx);font:var(--fs-md)/var(--lh-md) var(--font-sans);display:block}
+.student-wrap{width:min(980px,calc(100% - 32px));margin:40px auto}
+.student-top{display:flex;align-items:center;gap:12px;margin-bottom:24px}
+.student-top h1{margin:0 auto 0 0;font-size:24px}
+.student-brand{font-weight:700;color:var(--pr)}
+.student-login{max-width:440px;margin:10vh auto}
+.student-login .card{padding:var(--card-padding)}
+.student-login h1{margin-top:0}
+.student-login label{display:block;font-weight:600;margin:14px 0 6px}
+.student-login input{width:100%;padding:var(--control-padding);border:1px solid var(--ol);border-radius:var(--radius-sm);background:var(--card);color:var(--tx)}
+.student-login button{margin-top:18px}
+.student-note{color:var(--mut);font-size:13px}
+.student-meetings{display:grid;gap:14px}
+.student-meeting{display:flex;align-items:center;gap:16px;padding:16px}
+.student-meeting .grow{flex:1;min-width:0}
+.student-meeting h2{font-size:17px;margin:0 0 6px}
+.student-error{color:var(--status-danger-fg);margin-top:12px}
+@media(max-width:600px){.student-wrap{margin:20px auto}.student-login .card{padding:var(--card-padding-mobile)}.student-meeting{align-items:flex-start;flex-wrap:wrap}.student-meeting button{width:100%}}
+/* FutureSort LMS student layout and components */

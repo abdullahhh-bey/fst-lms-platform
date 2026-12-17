@@ -1,0 +1,240 @@
+.meeting-history{display:grid;gap:12px;max-height:50vh;overflow:auto}
+.meeting-history article{padding:12px;border:1px solid var(--ol);border-radius:var(--radius-sm)}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.msg-contact-list{display:grid;gap:6px;max-height:62vh;overflow:auto;margin-top:12px}
+.msg-contact{display:flex;align-items:center;gap:10px;width:100%;padding:10px;text-align:left;background:transparent;border:1px solid var(--ol);border-radius:var(--radius-sm);color:inherit}
+.msg-contact.on{border-color:var(--pr);background:var(--low)}
+.msg-contact .grow{display:grid;min-width:0;gap:3px}
+.msg-contact .preview{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:28ch;color:var(--mut)}
+.msg-thread{display:flex;flex-direction:column;gap:10px;max-height:48vh;min-height:180px;overflow:auto;padding:16px 0}
+.msg-bubble{align-self:flex-start;max-width:min(80%,560px);padding:10px 14px;border:1px solid var(--ol);border-radius:14px 14px 14px 4px;background:var(--low)}
+.msg-bubble.me{align-self:flex-end;border-radius:14px 14px 4px 14px;background:var(--pr);color:var(--onpr)}
+.msg-bubble p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.msg-bubble small{display:block;margin-top:6px;opacity:.72}
+.msg-composer{display:flex;align-items:flex-end;gap:10px;border-top:1px solid var(--ol);padding-top:12px}
+.msg-composer textarea{flex:1;resize:vertical;min-height:54px}
+.announcement{padding:16px 0;border-bottom:1px solid var(--ol)}
+.announcement:first-child{padding-top:0}
+.announcement:last-child{padding-bottom:0;border-bottom:0}
+.announcement p{white-space:pre-wrap;overflow-wrap:anywhere}
+.setting-row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 0;border-bottom:1px solid var(--ol)}
+.setting-row:first-child{padding-top:0}
+.setting-row:last-child{border-bottom:0;padding-bottom:0}
+.setting-row p{margin:4px 0 0}
+.switch{display:flex;align-items:center;gap:8px;white-space:nowrap}
+.switch input{width:auto}
+.setting-row form input{width:160px}
+.admin-kpi .student-sparkline{max-width:180px}
+.admin-dashboard-chart-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:0 0 var(--section-gap)}
+.admin-chart-card{min-width:0;padding:0;overflow:hidden}
+.admin-chart-card>.ch{min-height:72px;padding:16px 20px}
+.admin-chart-card>.ch h2{margin:0 0 3px;font-size:18px}
+.admin-chart-card .fs-chart-area{height:160px;padding:10px 20px}
+.admin-chart-total{padding:10px 20px 0;font-size:24px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.03em}
+.admin-chart-labels{display:flex;justify-content:space-between;gap:8px;padding:0 20px 16px;color:var(--mut);font-size:11px}
+.admin-dashboard-bottom{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(280px,.8fr);gap:16px;margin-bottom:var(--section-gap)}
+.admin-activity{padding:0;overflow:hidden}
+.admin-activity>.ch{padding:16px 20px}
+.admin-activity>.ch h2{margin:0;font-size:18px}
+.admin-activity-row{display:flex;align-items:flex-start;gap:12px;padding:13px 20px;border-top:1px solid var(--ol)}
+.admin-activity-mark{flex:none;width:8px;height:8px;margin-top:6px;border-radius:50%;background:var(--ac)}
+.admin-activity-row>div{display:grid;gap:3px;min-width:0}
+.admin-activity-row b{font-size:13px;font-weight:550}
+.admin-activity-row small{color:var(--mut);font-size:11px}
+.admin-activity-empty{padding:16px 20px}
+@media(max-width:820px){.admin-portal-root .admin-footer{padding:16px var(--page-padding-x)}}
+@media(max-width:700px){.msg-contact-list{max-height:36vh}.msg-thread{max-height:38vh}.msg-composer{align-items:stretch;flex-direction:column}.msg-composer button{align-self:flex-end}}
+@media(max-width:900px){.admin-dashboard-bottom{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:640px){.admin-dashboard-chart-grid{grid-template-columns:minmax(0,1fr)}.admin-chart-card .fs-chart-area{height:135px}.admin-dashboard-bottom .card.tbl{padding:0}.admin-dashboard-bottom>.tbl{overflow-x:auto}}
+
+/* Keep the admin sidebar and content in the root flex row. */
+.admin-portal-root{display:flex;flex:1;min-width:0;height:100%}
+@media(max-width:820px){.admin-portal-root{flex-direction:column;height:auto}}
+
+.admin-sidebar{position:relative;z-index:12;width:264px;min-width:0;flex:0 0 264px;gap:0;overflow-x:hidden;overflow-y:auto;padding:16px 10px 12px;transition:width .22s ease,flex-basis .22s ease,padding .22s ease}
+.admin-sidebar .logo{position:relative;flex:none;min-height:60px;padding:4px 8px 14px}
+.sidebar-brand{min-width:0}
+.sidebar-brand strong,.sidebar-brand small{white-space:nowrap}
+.admin-sidebar .pf{flex:none;margin:0 2px 12px}
+.admin-nav{display:grid;align-content:start;gap:8px;min-width:0;overflow:visible}
+.admin-nav-group{min-width:0}
+.admin-nav-heading{display:flex;width:100%;min-height:40px;justify-content:flex-start;padding:8px 10px;border:0;border-radius:8px;background:transparent;color:var(--mut);font-size:11px;font-weight:700;letter-spacing:.045em;text-align:left}
+.admin-nav-heading:hover:not(:disabled){background:var(--low);box-shadow:none}
+.admin-nav-group.is-active .admin-nav-heading{color:var(--ac)}
+.admin-nav-icon{flex:none}
+.admin-nav-chevron{flex:none;margin-left:auto;transition:transform var(--dur) var(--ease)}
+.admin-nav-panel{display:grid;grid-template-rows:0fr;transition:grid-template-rows var(--dur) var(--ease)}
+.admin-nav-panel.is-expanded{grid-template-rows:1fr}
+.admin-nav-children{min-height:0;overflow:hidden}
+.admin-nav a.admin-nav-link{display:flex;min-width:0;gap:10px;align-items:center;margin-top:2px;padding:8px 10px 8px 18px;border-left:3px solid transparent;border-radius:8px;color:var(--mut);font-size:13px;font-weight:500;white-space:nowrap;text-decoration:none;transition:background-color var(--dur-fast) var(--ease),color var(--dur-fast) var(--ease),box-shadow var(--dur-fast) var(--ease)}
+.admin-nav a.admin-nav-link:hover{background:var(--low)}
+.admin-nav a.admin-nav-link.on{border-left-color:var(--ac);background:var(--hi);color:var(--ac);font-weight:600}
+.admin-sidebar-utilities{display:grid;gap:3px;flex:none;margin-top:auto;border-top:1px solid var(--ol);padding-top:10px}
+.admin-sidebar-utilities button{display:flex;width:100%;min-height:40px;align-items:center;justify-content:flex-start;gap:10px;border:0;border-left:3px solid transparent;padding:8px 12px;background:transparent;color:var(--mut);text-align:left;font-size:13px;font-weight:500}
+.admin-sidebar-utilities button:hover:not(:disabled){border-left-color:var(--ac);background:var(--low);box-shadow:none}
+.admin-reset-error{margin:0;padding:6px 10px;color:var(--status-danger-fg);font-size:12px;overflow-wrap:anywhere}
+.admin-sidebar .admin-sidebar-close{display:none}
+.admin-sidebar-toggle{width:40px;height:40px;flex:none;justify-content:center;padding:8px}
+.admin-user-email{margin-left:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.admin-main{display:flex;flex:1;min-width:0;flex-direction:column;overflow-y:auto}
+.admin-main .wrap{flex:1}
+.admin-main .react-footer{flex:none}
+.admin-sidebar-backdrop{display:none}
+
+@media(min-width:821px){
+  .admin-sidebar.is-collapsed{width:76px;flex-basis:76px;padding-right:8px;padding-left:8px}
+  .admin-sidebar.is-collapsed .sidebar-label,.admin-sidebar.is-collapsed .sidebar-brand{max-width:0;opacity:0;visibility:hidden}
+  .admin-sidebar.is-collapsed .logo{justify-content:center;padding-right:0;padding-left:0}
+  .admin-sidebar.is-collapsed .pf{justify-content:center;padding-right:4px;padding-left:4px}
+  .admin-sidebar.is-collapsed .admin-nav-heading{justify-content:center;padding-right:8px;padding-left:8px}
+  .admin-sidebar.is-collapsed .admin-nav-chevron{display:none}
+  .admin-sidebar.is-collapsed .admin-nav a.admin-nav-link{justify-content:center;padding-right:8px;padding-left:8px}
+  .admin-sidebar.is-collapsed .admin-sidebar-utilities button{justify-content:center;padding-right:8px;padding-left:8px}
+}
+
+@media(max-width:820px){
+  .admin-portal-root{height:auto;min-height:100vh;flex-direction:row}
+  .admin-sidebar{position:fixed;inset:0 auto 0 0;z-index:31;width:min(300px,86vw);height:100vh;height:100dvh;max-height:100vh;flex:0 0 min(300px,86vw);padding:16px 12px 12px;border-right:1px solid var(--ol);box-shadow:var(--shadow-drawer);transform:translateX(-105%);transition:transform .24s ease}
+  .admin-sidebar.is-open{transform:translateX(0)}
+  .admin-sidebar .logo{display:flex;justify-content:flex-start;padding:4px 8px 14px}
+  .admin-sidebar .sidebar-label,.admin-sidebar .sidebar-brand{display:block}
+  .admin-sidebar .pf{justify-content:flex-start;padding:10px 12px}
+  .admin-nav-heading{justify-content:flex-start;padding:8px 10px}
+  .admin-nav-chevron{display:block;margin-left:auto}
+  .admin-nav a.admin-nav-link{justify-content:flex-start;padding:8px 10px 8px 18px}
+  .admin-sidebar-utilities button{justify-content:flex-start;padding:8px 12px}
+  .admin-sidebar .admin-sidebar-close{display:inline-flex;width:36px;height:36px;flex:none;justify-content:center;padding:7px;margin-left:auto}
+  .admin-sidebar-backdrop{position:fixed;inset:0;z-index:30;display:block;width:100%;height:100%;padding:0;border:0;border-radius:0;background:var(--overlay)}
+  .admin-sidebar-backdrop:hover:not(:disabled){border:0;background:var(--overlay)}
+  .admin-main{min-height:100vh;overflow:visible}
+  .admin-main .top{padding:10px var(--page-padding-x)}
+}
+@media(prefers-reduced-motion:reduce){
+  .admin-sidebar,.admin-nav-panel,.admin-nav-chevron{transition:none}
+}
+
+/* ============ Sidebar v2: flat headings, clean links, pinned utilities ============ */
+/* ".admin-portal-root" prefix is required: portal-design.css styles ".admin-portal-root button", and an ID beats class chains. */
+.admin-portal-root .admin-sidebar{display:flex;flex-direction:column;overflow:hidden;padding:16px 12px 8px}
+.admin-portal-root .admin-sidebar .admin-nav{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;gap:0;scrollbar-width:thin;scrollbar-color:var(--ol) transparent;padding-right:2px}
+.admin-portal-root .admin-sidebar .admin-nav::-webkit-scrollbar{width:6px}
+.admin-portal-root .admin-sidebar .admin-nav::-webkit-scrollbar-thumb{background:var(--ol);border-radius:99px}
+.admin-portal-root .admin-sidebar .pf{border:0;background:var(--low);border-radius:10px;padding:8px 10px;margin:0 0 8px}
+
+.admin-portal-root .admin-sidebar .admin-nav button.admin-nav-heading{
+  min-height:0;border:0;background:transparent;box-shadow:none;border-radius:6px;
+  padding:14px 10px 6px;gap:0;font-size:11px;font-weight:600;letter-spacing:.08em;
+  text-transform:uppercase;color:var(--mut);white-space:nowrap}
+.admin-portal-root .admin-sidebar .admin-nav button.admin-nav-heading:hover:not(:disabled){background:transparent;border:0;box-shadow:none;color:var(--tx)}
+.admin-portal-root .admin-sidebar .admin-nav .admin-nav-group.is-active button.admin-nav-heading{color:var(--ac)}
+.admin-portal-root .admin-sidebar .admin-nav button.admin-nav-heading .admin-nav-icon{display:none}
+.admin-portal-root .admin-sidebar .admin-nav button.admin-nav-heading .admin-nav-chevron{font-size:18px;opacity:.6;margin-left:auto}
+.admin-portal-root .admin-sidebar .admin-nav .admin-nav-group:first-child button.admin-nav-heading{padding-top:4px}
+.admin-portal-root .admin-sidebar .admin-nav .admin-nav-group.is-single{margin-top:6px}
+
+.admin-portal-root .admin-sidebar .admin-nav a.admin-nav-link{
+  display:flex;align-items:center;gap:12px;margin:1px 0;padding:9px 12px;
+  border:0;border-radius:8px;font-size:14px;font-weight:500;color:var(--tx)}
+.admin-portal-root .admin-sidebar .admin-nav a.admin-nav-link .i{color:var(--mut)}
+.admin-portal-root .admin-sidebar .admin-nav a.admin-nav-link:hover{background:var(--low)}
+.admin-portal-root .admin-sidebar .admin-nav a.admin-nav-link.on{background:var(--hi);color:var(--ac);font-weight:600;box-shadow:inset 3px 0 0 var(--ac)}
+.admin-portal-root .admin-sidebar .admin-nav a.admin-nav-link.on .i{color:var(--ac)}
+
+.admin-portal-root .admin-sidebar .admin-sidebar-utilities{flex:none;margin-top:8px;padding-top:8px;border-top:1px solid var(--ol)}
+.admin-portal-root .admin-sidebar .admin-sidebar-utilities button{min-height:38px;border:0;border-radius:8px;padding:8px 12px;font-size:13px;background:transparent}
+.admin-portal-root .admin-sidebar .admin-sidebar-utilities button:hover:not(:disabled){background:var(--low);box-shadow:none}
+
+@media(min-width:821px){
+  .admin-portal-root .admin-sidebar.is-collapsed .admin-nav button.admin-nav-heading{display:none}
+  .admin-portal-root .admin-sidebar.is-collapsed .admin-nav a.admin-nav-link{justify-content:center;padding:10px 0;box-shadow:none}
+  .admin-portal-root .admin-sidebar.is-collapsed .pf{background:transparent;padding:4px 0;justify-content:center}
+  .admin-portal-root .admin-sidebar.is-collapsed .admin-sidebar-utilities button{justify-content:center;padding:8px 0}
+}
+
+/* Top bar */
+.admin-portal-root .top .admin-sidebar-toggle{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;padding:0;flex:none}
+.admin-page-title{font-size:15px;font-weight:600;letter-spacing:-.01em}
+.admin-portal-root .top .fs-portal-menus{margin-left:auto}
+
+.admin-kpi{position:relative;min-height:152px;padding:20px;overflow:hidden}
+.admin-kpi-heading{display:flex;align-items:center;gap:10px}
+.admin-kpi-heading .k{color:var(--mut);font-weight:650}
+.admin-kpi-icon{display:grid;flex:none;width:36px;height:36px;place-items:center;border:1px solid color-mix(in srgb,var(--ac) 14%,var(--ol));border-radius:11px;background:color-mix(in srgb,var(--ac) 7%,var(--card));color:var(--ac)}
+.admin-kpi-icon .i{width:19px;height:19px;font-size:19px}
+.admin-kpi .big{margin:14px 0 2px;font-size:34px;letter-spacing:-.04em}
+.admin-kpi-trend{display:inline-flex;align-items:center;gap:5px;width:max-content;max-width:100%;margin-top:12px;border:1px solid var(--ol);border-radius:var(--radius-full);padding:4px 8px;background:var(--low);color:var(--mut);font-size:11px;font-weight:600;line-height:1.2}
+.admin-kpi-trend .i{width:14px;height:14px;font-size:14px}
+.admin-kpi-trend.is-positive{border-color:color-mix(in srgb,var(--ok) 22%,var(--ol));background:var(--okb);color:var(--status-success-fg)}
+.admin-kpi-trend.is-negative{border-color:color-mix(in srgb,var(--er) 22%,var(--ol));background:var(--erb);color:var(--status-danger-fg)}
+.admin-kpi .student-sparkline{position:absolute;right:18px;bottom:15px;width:32%;height:34px;opacity:.76}
+.admin-chart-card>.ch{align-items:flex-start}
+.admin-chart-card>.ch h2{display:flex;align-items:center;gap:8px}
+.admin-chart-card>.ch h2 .i{width:19px;height:19px;color:var(--ac);font-size:19px}
+.admin-chart-badge{flex:none;border:1px solid var(--ol);border-radius:var(--radius-full);padding:5px 9px;background:var(--low);color:var(--mut);font-size:10px;font-weight:650;white-space:nowrap}
+.admin-chart-card .fs-chart-area{border-radius:var(--radius-md);background-image:linear-gradient(to bottom,transparent calc(100% - 1px),color-mix(in srgb,var(--ol) 75%,transparent) 100%);background-size:100% 25%}
+.admin-chart-total{font-size:30px}
+.admin-chart-labels{font-variant-numeric:tabular-nums}
+.admin-dashboard-bottom>.tbl{padding:0}
+.admin-dashboard-bottom>.tbl>.ch{min-height:68px;padding:16px 20px}
+.admin-dashboard-bottom>.tbl>.ch h2{margin:0;font-size:17px}
+.admin-student-cell{display:flex;align-items:center;gap:9px;min-width:145px}
+.admin-student-cell .av{margin:0;border:1px solid var(--ol);background:var(--hi)}
+.admin-student-cell b{font-weight:600;white-space:nowrap}
+.admin-dashboard-bottom>.tbl tbody tr{transition:background-color var(--dur-fast) var(--ease)}
+.admin-dashboard-bottom>.tbl tbody tr:hover td{background:color-mix(in srgb,var(--hi) 64%,var(--card))}
+.admin-activity{border-radius:var(--radius-lg)}
+.admin-activity>.ch{min-height:68px;background:linear-gradient(90deg,color-mix(in srgb,var(--ac) 4%,var(--card)),var(--card))}
+.admin-activity-row{position:relative;min-height:68px;align-items:center;padding:12px 20px}
+.admin-activity-row>div{gap:4px}
+.admin-activity-row b{font-weight:600;line-height:1.4}
+.admin-activity-row small{font-variant-numeric:tabular-nums}
+.admin-activity-mark{position:relative;display:grid;width:30px;height:30px;place-items:center;margin:0;border:1px solid color-mix(in srgb,var(--ac) 16%,var(--ol));border-radius:10px;background:var(--hi);color:var(--ac)}
+.admin-activity-mark .i{width:16px;height:16px;font-size:16px}
+.admin-activity-row:not(:last-of-type) .admin-activity-mark::after{position:absolute;top:30px;left:14px;width:1px;height:38px;background:var(--ol);content:""}
+
+@media(max-width:640px){
+  .admin-kpi{min-height:140px;padding:16px}
+
+  .admin-portal-root .admin-sidebar .sidebar-label,
+  .admin-portal-root .admin-sidebar .sidebar-brand {
+    max-width:220px;
+    overflow:hidden;
+    white-space:nowrap;
+    transition:max-width var(--dur-slow) var(--ease),opacity var(--dur-fast) var(--ease);
+  }
+
+  .admin-portal-root .admin-sidebar.is-collapsed .sidebar-label,
+  .admin-portal-root .admin-sidebar.is-collapsed .sidebar-brand {
+    display:block;
+  }
+
+  .admin-portal-root .admin-nav a.admin-nav-link .admin-nav-icon {
+    transition:transform var(--dur-fast) var(--ease),color var(--dur-fast) var(--ease);
+  }
+
+  .admin-portal-root .admin-nav a.admin-nav-link.on {
+    transition:background-color var(--dur-fast) var(--ease),color var(--dur-fast) var(--ease),box-shadow var(--dur-fast) var(--ease);
+  }
+
+  @media(hover:hover){
+    .admin-portal-root .admin-nav a.admin-nav-link:hover .admin-nav-icon{transform:translateX(1px) scale(1.05)}
+  }
+
+  @media(max-width:820px){
+    .admin-sidebar-backdrop{animation:fs-fade-in var(--dur-slow) var(--ease) both}
+    .admin-sidebar-toggle:hover:not(:disabled){transform:none}
+  }
+
+  .admin-portal-root .admin-sidebar-utilities button:hover:not(:disabled),
+  .admin-portal-root .admin-nav-heading:hover:not(:disabled) {
+    transform:none;
+  }
+  .admin-kpi .big{font-size:29px}
+  .admin-kpi .student-sparkline{right:12px;bottom:11px;width:34%}
+  .admin-dashboard-chart-grid{gap:12px}
+  .admin-chart-card>.ch{gap:8px;padding:14px 16px}
+  .admin-chart-card>.ch h2{font-size:16px}
+  .admin-chart-total{padding-inline:16px}
+  .admin-chart-labels{padding-inline:16px;font-size:9px}
+  .admin-dashboard-bottom>.tbl>.ch{padding:14px 16px}
+}

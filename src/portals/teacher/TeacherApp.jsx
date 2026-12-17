@@ -1,0 +1,178 @@
+import { Icon } from '../../components/Icon.jsx';
+import React, { useEffect, useState } from 'react';
+import LMS from '../../lib/lms.js';
+import { toggleTheme } from '../../lib/theme.js';
+import { Avatar } from '../../components/index.jsx';
+import './teacher-base.css';
+import '../../styles/portal-design.css';
+import './teacher.css';
+import '../../styles/theme-pro.css';
+import { SignIn, Header, Dashboard, Modules, Meetings, Attendance, ModuleWorkspace, Announcements, Messages, Assignments, Quizzes, AssignmentDetail, QuizDetail } from './pages/TeacherPages.jsx';
+import { errorText, pageNames, routes, navRoutes } from './pages/shared.jsx';
+
+function TeacherApp() {
+  const [auth, setAuth] = useState(() => {
+    try {
+      if (LMS.session()?.role !== 'teacher') return { teacher: null, error: '' };
+      return { teacher: LMS.me(), error: '' };
+    } catch (error) {
+      if (error.status === 401) { LMS.logout(); return { teacher: null, error: '' }; }
+      return { teacher: null, error: error.message || 'Could not load your account.' };
+    }
+  });
+  const [page, setPage] = useState(() => {
+    const value = new URLSearchParams(window.location.search).get('page');
+    return routes.includes(value) ? value : 'dashboard';
+  });
+  const [moduleId, setModuleId] = useState(() => new URLSearchParams(window.location.search).get('module') || '');
+  const [renderKey, setRenderKey] = useState(0);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [isMobile, setIsMobile] = useState(() => window.matchMedia('(max-width: 820px)').matches);
+  const [commandItems, setCommandItems] = useState([]);
+  const [commandError, setCommandError] = useState('');
+  const [notifications, setNotifications] = useState([]);
+  const [notificationError, setNotificationError] = useState('');
+
+  useEffect(() => {
+    const media = window.matchMedia('(max-width: 820px)');
+    const updateViewport = () => setIsMobile(media.matches);
+    media.addEventListener('change', updateViewport);
+    return () => media.removeEventListener('change', updateViewport);
+  }, []);
+
+  useEffect(() => {
+    document.title = `${pageNames[page] || 'Teacher'} · FutureSort LMS`;
+  }, [page]);
+
+  useEffect(() => {
+    if (!isMobile && mobileOpen) setMobileOpen(false);
+  }, [isMobile, mobileOpen]);
+
+  useEffect(() => {
+    if (!mobileOpen) return undefined;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    function onKeyDown(event) {
+      if (event.key === 'Escape') setMobileOpen(false);
+    }
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [mobileOpen]);
+
+  useEffect(() => {
+    function onPopState() {
+      const value = new URLSearchParams(window.location.search).get('page');
+      setPage(routes.includes(value) ? value : 'dashboard');
+      setModuleId(new URLSearchParams(window.location.search).get('module') || '');
+    }
+    function onStorage(event) {
+      if (event.key === LMS.storeKey()) setRenderKey((key) => key + 1);
+    }
+    window.addEventListener('popstate', onPopState);
+    window.addEventListener('storage', onStorage);
+    return () => { window.removeEventListener('popstate', onPopState); window.removeEventListener('storage', onStorage); };
+  }, []);
+  useEffect(() => {
+    if (!auth.teacher) {
+      setCommandItems([]);
+      return;
+    }
+    try {
+      const modules = LMS.classes().flatMap((course) => course.sections.map((section) => ({ course, section })));
+      const moduleItems = modules.map(({ course, section }) => ({
+        id: `module-${section.id}`, category: 'Courses', label: section.name, description: course.name, icon: 'menu_book',
+        page: 'module', params: { module: section.id }
+      }));
+      const studentItems = modules.flatMap(({ course, section }) => LMS.section(section.id).students.map((student) => ({
+        id: `student-${student.id}-${section.id}`, category: 'Students', label: student.name, description: `${course.name} · ${section.name}`,
+        icon: 'person', page: 'module', params: { module: section.id }
+      })));
+      const assignments = LMS.myAssignments();
+      const quizzes = LMS.myQuizzes();
+      const assignmentItems = assignments.map((item) => ({
+        id: `assignment-${item.id}`, category: 'Assignments', label: item.title, description: item.sectionName, icon: 'assignment',
+        page: 'assignment', params: { id: item.id }
+      }));
+      const quizItems = quizzes.map((item) => ({
+        id: `quiz-${item.id}`, category: 'Quizzes', label: item.title, description: item.sectionName, icon: 'quiz',
+        page: 'quiz', params: { id: item.id }
+      }));
+      setCommandItems([...moduleItems, ...studentItems, ...assignmentItems, ...quizItems]);
+      setNotifications([
+        ...assignments.filter((item) => item.toGrade > 0).map((item) => ({
+          id: `grade-assignment-${item.id}`, label: `${item.toGrade} submission${item.toGrade === 1 ? '' : 's'} to grade`,
+          description: item.title, icon: 'assignment', page: 'assignment', params: { id: item.id }
+        })),
+        ...quizzes.filter((item) => item.pending > 0).map((item) => ({
+          id: `grade-quiz-${item.id}`, label: `${item.pending} quiz response${item.pending === 1 ? '' : 's'} to grade`,
+          description: item.title, icon: 'quiz', page: 'quiz', params: { id: item.id }
+        }))
+      ].slice(0, 5));
+      setCommandError('');
+      setNotificationError('');
+    } catch (loadError) {
+      setCommandItems([]);
+      setNotifications([]);
+      setCommandError(errorText(loadError, 'Could not load searchable records.'));
+      setNotificationError(errorText(loadError, 'Could not load notifications.'));
+    }
+  }, [auth.teacher, renderKey]);
+
+  function go(next, params = {}) {
+    setPage(next);
+    setMobileOpen(false);
+    const query = new URLSearchParams({ page: next, ...params });
+    if (next === 'module') setModuleId(params.module || '');
+    window.history.pushState({}, '', `?${query}`);
+  }
+  function signOut() {
+    LMS.logout();
+    setAuth({ teacher: null, error: '' });
+    window.history.replaceState({}, '', window.location.pathname);
+  }
+  function theme() { toggleTheme(); }
+
+  if (auth.error) return <div className="teacher-portal-root"><main className="wrap"><div className="err" role="alert">{auth.error}</div></main></div>;
+  if (!auth.teacher) return <div className="teacher-portal-root"><SignIn onSignedIn={() => { try { setAuth({ teacher: LMS.me(), error: '' }); } catch (error) { setAuth({ teacher: null, error: error.message }); } }} /></div>;
+
+  const commandPages = navRoutes.map((route) => ({ id: `page-${route}`, category: 'Pages', label: pageNames[route], icon: 'dashboard', page: route }));
+  return (
+    <div className="teacher-portal-root">
+      {mobileOpen && <button className="teacher-sidebar-backdrop" type="button" aria-label="Close teacher navigation" onClick={() => setMobileOpen(false)} />}
+      <aside id="teacher-sidebar" className={`teacher-sidebar${sidebarCollapsed ? ' is-collapsed' : ''}${mobileOpen ? ' is-open' : ''}`} inert={isMobile && !mobileOpen}>
+        <div className="logo"><span className="brand-monogram mono" aria-label="FutureSort"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M10 8h13v4H14v4h8v4h-8v5h-4V8Z" fill="currentColor"/></svg></span><div className="teacher-sidebar-label"><strong>FutureSort LMS</strong><small>Teacher Portal</small></div></div>
+        <div className="pf"><Avatar name={auth.teacher.name} initials={auth.teacher.name.replace(/^(Dr|Prof)\.?\s/, '').split(' ').map((word) => word[0]).slice(0, 2).join('')} /><div className="teacher-sidebar-label"><b>{auth.teacher.name}</b><small>{auth.teacher.role}</small></div></div>
+        <nav aria-label="Teacher navigation">
+          {navRoutes.map((item) => <a key={item} title={pageNames[item]} aria-label={pageNames[item]} href={`?page=${item}`} className={page === item || (page === 'module' && item === 'modules') ? 'on' : ''} aria-current={page === item || (page === 'module' && item === 'modules') ? 'page' : undefined} onClick={(event) => { event.preventDefault(); go(item); }}><Icon name={({ dashboard: 'dashboard', modules: 'menu_book', attendance: 'how_to_reg', meetings: 'video_call', assignments: 'assignment', quizzes: 'quiz', announcements: 'campaign', messages: 'forum' })[item]} className="i" /><span className="teacher-sidebar-label">{pageNames[item]}</span></a>)}
+        </nav>
+        <div className="flex-1" />
+      </aside>
+      <main>
+        <Header teacher={auth.teacher} onSignOut={signOut} onTheme={theme} sidebarCollapsed={sidebarCollapsed} isMobile={isMobile} mobileOpen={mobileOpen}
+          onToggleMobile={() => setMobileOpen((open) => !open)}
+          onToggleSidebar={() => setSidebarCollapsed((collapsed) => !collapsed)} commandPages={commandPages} commandItems={commandItems}
+          commandError={commandError} notifications={notifications} notificationError={notificationError} go={go} />
+        <div className="wrap" key={`${page}-${renderKey}`}>
+          {page === 'dashboard' && <Dashboard go={go} />}
+          {page === 'modules' && <Modules />}
+          {page === 'module' && <ModuleWorkspace moduleId={moduleId} go={go} />}
+          {page === 'meetings' && <Meetings />}
+          {page === 'attendance' && <Attendance />}
+          {page === 'announcements' && <Announcements />}
+          {page === 'messages' && <Messages />}
+          {page === 'assignments' && <Assignments />}
+          {page === 'quizzes' && <Quizzes />}
+          {page === 'assignment' && <AssignmentDetail go={go} />}
+          {page === 'quiz' && <QuizDetail go={go} />}
+        </div>
+        <footer className="react-footer"><b>FutureSort LMS</b><span>Teacher Portal</span></footer>
+      </main>
+    </div>
+  );
+}
+
+export default TeacherApp;

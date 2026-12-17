@@ -1,0 +1,73 @@
+/* FutureSort LMS admin layout and components */
+.admin-portal-root, .admin-portal-root *{box-sizing:border-box}
+.admin-portal-root{min-height:100vh;background:var(--bg);color:var(--tx);font:var(--fs-md)/var(--lh-md) var(--font-sans);display:flex;flex:1;min-width:0}
+.admin-portal-root .mono{font-family:var(--font-mono);font-size:12px}
+.admin-portal-root .admin-sidebar{width:248px;flex:none;background:var(--card);border-right:1px solid var(--ol);padding:16px 12px;display:flex;flex-direction:column;gap:4px;overflow-y:auto}
+.admin-portal-root .logo{display:flex;gap:10px;align-items:center;padding:4px 8px 16px}.admin-portal-root .logo b{display:grid;place-items:center;width:40px;height:40px;border-radius:10px;background:var(--pr);color:var(--onpr)}
+.admin-portal-root .logo small{display:block;color:var(--mut);font-size:12px}
+.admin-portal-root .admin-nav a{display:flex;gap:10px;align-items:center;padding:9px 12px;border-radius:8px;color:var(--mut);font-weight:500;cursor:pointer;text-decoration:none}
+.admin-portal-root .admin-nav a:hover{background:var(--low)}.admin-portal-root .admin-nav a.on{background:var(--ac-tint);color:var(--ac)}
+.admin-portal-root .admin-main{flex:1;min-width:0;overflow-y:auto}
+.admin-portal-root .top{display:flex;gap:12px;align-items:center;padding:12px var(--page-padding-x);background:var(--card);border-bottom:1px solid var(--ol);position:sticky;top:0;z-index:5}
+.admin-portal-root .top input{flex:1;max-width:420px}
+.admin-portal-root .wrap{padding-block:var(--page-padding);padding-inline:var(--page-padding-x);max-width:1200px}
+.admin-portal-root .admin-main h1{font-size:30px;line-height:38px;margin:0;letter-spacing:-.02em}
+.admin-portal-root .admin-main h2{font-size:var(--fs-xl);line-height:var(--lh-xl);margin:0 0 var(--space-4)}
+.admin-portal-root .admin-main h3{font-size:var(--fs-lg);line-height:var(--lh-lg);margin:0 0 var(--space-3)}
+.admin-portal-root .admin-main .card h2, .admin-portal-root .admin-main .card h3{font-weight:650;letter-spacing:-.01em}
+.admin-portal-root .admin-main .ch h2, .admin-portal-root .admin-main .sub-h h3{margin:0}
+.admin-portal-root .sub{color:var(--status-neutral-fg);margin:4px 0 0}
+.admin-portal-root .head{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:flex-start;margin-bottom:var(--section-gap)}
+.admin-portal-root .btns{display:flex;gap:8px;flex-wrap:wrap}
+.admin-portal-root .admin-main select.s{width:auto;padding:var(--control-padding);font-size:13px}
+.admin-portal-root .grid{display:grid;gap:var(--space-4);grid-template-columns:repeat(auto-fit,minmax(220px,1fr));margin-bottom:var(--section-gap)}
+.admin-portal-root .note{font-size:var(--fs-sm);color:var(--mut)}
+.admin-portal-root .alert{background:var(--wnb);color:var(--status-warning-fg);border-radius:10px;padding:12px 16px;margin-bottom:20px;display:flex;gap:10px;align-items:center;font-weight:500}
+.admin-portal-root .empty{padding:40px;text-align:center;color:var(--mut)}
+.admin-portal-root .modal{position:fixed;inset:0;background:var(--overlay);display:grid;place-items:center;z-index:20;padding:16px}
+.admin-portal-root .mb{background:var(--card);border-radius:14px;width:100%;max-width:560px;max-height:92vh;overflow:auto;padding:var(--card-padding)}
+.admin-portal-root .mb h2{margin:0 0 16px;font-size:22px}.admin-portal-root .f{display:grid;gap:14px;grid-template-columns:1fr 1fr}.admin-portal-root .f .w{grid-column:1/-1}
+.admin-portal-root label{font-size:13px;font-weight:600;display:block;margin-bottom:4px}.admin-portal-root .err{color:var(--status-danger-fg);font-size:12px;margin-top:3px}
+.admin-portal-root .two{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+@media(max-width:820px){.admin-portal-root .admin-main{overflow:visible}}
+.admin-portal-root .admin-sidebar{background:var(--card);box-shadow:1px 0 0 var(--ol)}
+.admin-portal-root .pf{display:flex;gap:10px;align-items:center;margin:0 4px 12px;padding:10px 12px;border:1px solid var(--ol);border-radius:12px;background:var(--card)}.admin-portal-root .pf small{display:block;color:var(--ac);font-size:10px;letter-spacing:.06em}
+.admin-portal-root .admin-nav a{transition:.15s;border-left:3px solid transparent}.admin-portal-root .admin-nav a.on{border-left-color:var(--ac);font-weight:600}
+.admin-portal-root .top{backdrop-filter:blur(10px);background:color-mix(in srgb,var(--card) 85%,transparent)}
+.admin-portal-root .k .i{float:right;background:var(--hi);color:var(--ac);padding:7px;border-radius:10px;margin:-6px 0 0 8px;font-size:20px}
+.admin-portal-root .pill.lnk{cursor:pointer}.admin-portal-root .pill.lnk:hover{background:var(--ac);color:var(--onpr)}
+.admin-portal-root .admin-main tr.row{cursor:pointer}.admin-portal-root .admin-main tr.row:hover td, .admin-portal-root .admin-main tbody tr:hover td{background:color-mix(in srgb,var(--low) 70%,transparent)}
+.admin-portal-root .dg{display:grid;gap:16px;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);align-items:start}
+.admin-portal-root .ch{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 20px;border-bottom:1px solid var(--ol)}
+.admin-portal-root .qg{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.admin-portal-root .qa{flex-direction:column;align-items:flex-start;gap:2px;padding:14px;text-align:left;border-radius:12px}.admin-portal-root .qa .i{color:var(--ac);margin-bottom:6px}.admin-portal-root .qa small{font-weight:400;color:var(--mut)}
+.admin-portal-root .wl{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--ol)}.admin-portal-root .wl:last-child{border:0}.admin-portal-root .hov{cursor:pointer}.admin-portal-root .hov:hover{background:var(--low)}
+.admin-portal-root .pgr{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-top:1px solid var(--ol);flex-wrap:wrap;gap:8px}
+.admin-portal-root .admin-footer{display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between;padding:20px 28px;margin-top:var(--space-6);background:var(--hi);color:var(--status-neutral-fg);font-size:13px}
+@media(max-width:900px){.admin-portal-root .dg{grid-template-columns:1fr}.admin-portal-root .pf{display:none}}
+
+.admin-portal-root .pk{display:flex;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--ol);border-radius:10px;margin-bottom:6px;cursor:pointer}.admin-portal-root .pk:hover{background:var(--low)}.admin-portal-root .pk[hidden]{display:none}.admin-portal-root .pk small{display:block;color:var(--mut);font-size:12px}.admin-portal-root .pk span:first-of-type{flex:1}.admin-portal-root .pk input{width:auto}.admin-portal-root .pkl{max-height:300px;overflow:auto}
+.admin-portal-root .crumbs{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px;color:var(--status-neutral-fg);font-size:14px}.admin-portal-root .crumbs a{color:var(--ac);text-decoration:none;font-weight:500}.admin-portal-root .crumbs a:hover{text-decoration:underline}.admin-portal-root .crumbs span:last-child{color:var(--tx);font-weight:600}.admin-portal-root .crumbs .sep{opacity:.5}
+.admin-portal-root .admin-skip-link{position:fixed;top:var(--space-2);left:var(--space-2);z-index:100;transform:translateY(calc(-100% - var(--space-2)));padding:var(--space-2) var(--space-4);border-radius:var(--radius-sm);background:var(--pr);color:var(--onpr);font-weight:600;text-decoration:none}
+.admin-portal-root .admin-skip-link:focus{transform:translateY(0)}
+.admin-portal-root .ml-auto{margin-left:auto}
+.admin-portal-root .mt-2{margin-top:var(--space-2)}
+.admin-portal-root .mt-4{margin-top:var(--space-4)}
+.admin-portal-root .mt-5{margin-top:var(--space-5)}
+.admin-portal-root .mt-18{margin-top:18px}
+.admin-portal-root .mb-4{margin-bottom:var(--space-4)}
+.admin-portal-root .justify-end{justify-content:flex-end}
+.admin-portal-root .justify-between{justify-content:space-between}
+.admin-portal-root .items-center{align-items:center}
+.admin-portal-root .flex{display:flex}
+.admin-portal-root .flex-wrap{flex-wrap:wrap}
+.admin-portal-root .gap-3{gap:var(--space-3)}
+.admin-portal-root .gap-4{gap:var(--space-4)}
+.admin-portal-root .p-4{padding:var(--space-4)}
+.admin-portal-root .p-14{padding:14px}
+.admin-portal-root .p-14-16{padding:14px 16px}
+.admin-portal-root .big-compact{font-size:20px}
+.admin-portal-root .empty-spacious{padding:48px}
+.admin-portal-root .conversation-layout{grid-template-columns:minmax(240px,1fr) minmax(0,2fr);align-items:stretch}
+.admin-portal-root .admin-main .w-sm{width:260px;max-width:100%}
+.admin-portal-root .admin-main .max-w-sm{max-width:260px}

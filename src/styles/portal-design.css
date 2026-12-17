@@ -1,0 +1,880 @@
+body {
+  color: var(--tx);
+  font-family: var(--font-sans);
+  line-height: var(--lh-md);
+}
+
+.alert,
+.err,
+.success,
+.feedback {
+  border-radius: var(--radius-sm);
+}
+
+.alert {
+  border: 1px solid color-mix(in srgb, var(--wn) 24%, transparent);
+  line-height: 1.5;
+}
+
+.alert.success,
+.success,
+.feedback.success {
+  padding: 12px 16px;
+  background: var(--okb);
+  color: var(--status-success-fg);
+}
+
+.alert.error,
+.feedback.error,
+.err:not(:empty) {
+  color: var(--status-danger-fg);
+}
+
+.err:not(:empty) {
+  padding: 9px 12px;
+  border: 1px solid color-mix(in srgb, var(--er) 25%, transparent);
+  background: var(--erb);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.empty {
+  padding: clamp(24px, 5vw, 40px);
+  border-radius: var(--radius-sm);
+  line-height: 1.55;
+}
+
+.fatal {
+  border-color: color-mix(in srgb, var(--er) 25%, var(--ol));
+  text-align: left;
+}
+
+.tbl,
+.pkl,
+.pad:has(> table),
+section.card:has(> table) {
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+}
+
+.msg-chat {
+  display: grid;
+  grid-template-columns: minmax(230px, 320px) minmax(0, 1fr);
+  gap: 16px;
+  height: min(72vh, 760px);
+  min-height: 420px;
+}
+
+.msg-chat > .card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  padding: 0;
+}
+
+.msg-contact-list {
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.msg-contact {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  gap: 10px;
+  align-items: center;
+  border: 0;
+  border-bottom: 1px solid var(--ol);
+  border-radius: 0;
+  padding: 12px;
+  background: transparent;
+  text-align: left;
+  font-weight: 400;
+}
+
+.msg-contact:hover:not(:disabled),
+.msg-contact.on {
+  background: var(--hi);
+}
+
+.msg-contact .grow {
+  flex: 1;
+  min-width: 0;
+}
+
+.msg-contact .preview {
+  display: block;
+  overflow: hidden;
+  color: var(--mut);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.msg-back {
+  display: none;
+}
+
+.msg-thread {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
+  padding: 16px;
+  background: var(--low);
+}
+
+.msg-bubble {
+  max-width: min(78%, 520px);
+  align-self: flex-start;
+  overflow-wrap: anywhere;
+  border: 1px solid var(--ol);
+  border-radius: 14px;
+  padding: 9px 12px;
+  background: var(--card);
+  white-space: pre-wrap;
+}
+
+.msg-bubble.me {
+  align-self: flex-end;
+  border-color: var(--pr);
+  background: var(--pr);
+  color: var(--onpr);
+}
+
+.msg-bubble small {
+  display: block;
+  margin-top: 4px;
+  font-size: 11px;
+  opacity: .75;
+}
+
+.msg-empty {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  padding: 24px;
+  color: var(--mut);
+  text-align: center;
+}
+
+.msg-composer {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  border-top: 1px solid var(--ol);
+  padding: 12px;
+}
+
+.msg-composer textarea {
+  flex: 1;
+  resize: vertical;
+}
+
+/* Shared refinements stay inside portal shells so lazy-loaded portal CSS cannot
+   alter the landing page or unrelated application surfaces. */
+.student-shell .student-sidebar nav a,
+:is(.teacher-portal-root, .admin-portal-root) .teacher-sidebar nav a,
+:is(.teacher-portal-root, .admin-portal-root) .admin-sidebar nav a {
+  transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+
+:is(.teacher-portal-root, .admin-portal-root) .card,
+:is(.teacher-portal-root, .admin-portal-root) .panel,
+:is(.teacher-portal-root, .admin-portal-root) .crs,
+:is(.teacher-portal-root, .admin-portal-root) .cls,
+.student-shell .card {
+  box-shadow: var(--shadow-card);
+}
+
+.head {
+  margin-bottom: var(--section-gap);
+}
+
+.head h1 {
+  color: var(--tx);
+  font-size: clamp(28px, 3vw, 32px);
+  line-height: 1.15;
+}
+
+.sub {
+  color: var(--status-neutral-fg);
+  font-size: 14px;
+}
+
+:is(.teacher-portal-root, .admin-portal-root) .top,
+.student-shell .student-topbar {
+  min-height: 64px;
+  background: color-mix(in srgb, var(--card) 94%, transparent);
+  backdrop-filter: blur(12px);
+}
+
+:is(.teacher-portal-root, .admin-portal-root) th,
+.student-shell th {
+  background: var(--low);
+  color: var(--mut);
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: .01em;
+}
+
+:is(.teacher-portal-root, .admin-portal-root) td,
+.student-shell td {
+  font-size: 13px;
+}
+
+:is(.teacher-portal-root, .admin-portal-root) .pill,
+.student-shell .pill {
+  border: 1px solid var(--ol);
+  background: var(--card);
+  font-size: 11px;
+  line-height: 1.2;
+}
+
+:is(.teacher-portal-root, .admin-portal-root) .pill.ok,
+.student-shell .pill.ok { border-color: color-mix(in srgb, var(--ok) 24%, var(--ol)); background: var(--okb); }
+:is(.teacher-portal-root, .admin-portal-root) .pill.wn,
+.student-shell .pill.wn { border-color: color-mix(in srgb, var(--wn) 24%, var(--ol)); background: var(--wnb); }
+:is(.teacher-portal-root, .admin-portal-root) .pill.er,
+.student-shell .pill.er { border-color: color-mix(in srgb, var(--er) 24%, var(--ol)); background: var(--erb); }
+
+.mono,
+.room-time,
+.teacher-today-time,
+.student-timer,
+.teacher-submission-value {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+:is(.teacher-portal-root, .admin-portal-root) .grid,
+.student-shell .student-content .grid {
+  gap: 16px;
+}
+
+:is(.teacher-portal-root, .admin-portal-root) .two,
+:is(.teacher-portal-root, .admin-portal-root) .dg,
+:is(.teacher-portal-root, .admin-portal-root) .admin-dashboard-chart-grid,
+:is(.teacher-portal-root, .admin-portal-root) .admin-dashboard-bottom,
+.student-shell .two {
+  gap: 16px;
+}
+
+.student-shell a:focus-visible,
+:is(.teacher-portal-root, .admin-portal-root) a:focus-visible {
+  border-radius: var(--radius-sm);
+}
+
+:is(.teacher-portal-root, .admin-portal-root) .wrap {
+  width: 100%;
+  margin-inline: auto;
+}
+
+@media (max-width: 1024px) {
+  :is(.teacher-portal-root, .admin-portal-root) .wrap {
+    width: 100%;
+    max-width: none;
+    padding-block: var(--page-padding);
+    padding-inline: var(--page-padding-x);
+  }
+
+  :is(.teacher-portal-root, .admin-portal-root) .top {
+    padding-inline: var(--page-padding-x);
+  }
+
+  :is(.teacher-portal-root, .admin-portal-root) .dg {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 820px) {
+  :is(.teacher-portal-root, .admin-portal-root) .top {
+    position: relative;
+  }
+
+  :is(.teacher-portal-root, .admin-portal-root) .top.mob {
+    top: 0;
+  }
+
+  :is(.teacher-portal-root, .admin-portal-root) .two {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  }
+
+  .msg-chat {
+    grid-template-columns: minmax(0, 1fr);
+    height: calc(100dvh - 220px);
+    min-height: 380px;
+  }
+
+  .msg-chat.has-thread .msg-contacts {
+    display: none;
+  }
+
+  .msg-chat:not(.has-thread) .msg-thread-panel {
+    display: none;
+  }
+
+  .msg-back {
+    display: inline-flex !important;
+  }
+}
+
+@media (max-width: 600px) {
+  :is(.teacher-portal-root, .admin-portal-root) h1 {
+    font-size: 25px;
+    line-height: 1.25;
+  }
+
+  :is(.teacher-portal-root, .admin-portal-root) .head {
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+
+  :is(.teacher-portal-root, .admin-portal-root) .head > div,
+  :is(.teacher-portal-root, .admin-portal-root) .btns {
+    max-width: 100%;
+  }
+
+  :is(.teacher-portal-root, .admin-portal-root) .btns button,
+  :is(.teacher-portal-root, .admin-portal-root) .btns .btn {
+    min-height: 40px;
+  }
+
+  :is(.teacher-portal-root, .admin-portal-root) .grid,
+  :is(.teacher-portal-root, .admin-portal-root) .grid.k5,
+  :is(.teacher-portal-root, .admin-portal-root) .qg,
+  :is(.teacher-portal-root, .admin-portal-root) .tiles,
+  :is(.teacher-portal-root, .admin-portal-root) .facts,
+  :is(.teacher-portal-root, .admin-portal-root) .two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  :is(.teacher-portal-root, .admin-portal-root) .f {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  :is(.teacher-portal-root, .admin-portal-root) .f .w {
+    grid-column: auto;
+  }
+
+  :is(.teacher-portal-root, .admin-portal-root) .card {
+    padding: var(--card-padding-mobile);
+  }
+
+  :is(.teacher-portal-root, .admin-portal-root) .pad {
+    padding: 14px 16px;
+  }
+
+  :is(.teacher-portal-root, .admin-portal-root) .ch {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    padding: 14px 16px;
+  }
+
+  :is(.teacher-portal-root, .admin-portal-root) .modal {
+    align-items: end;
+    padding: 8px;
+  }
+
+  :is(.teacher-portal-root, .admin-portal-root) .mb {
+    max-height: min(90dvh, 760px);
+    padding: 16px;
+    border-radius: var(--radius-lg) var(--radius-lg) var(--radius-md) var(--radius-md);
+  }
+
+  :is(.teacher-portal-root, .admin-portal-root) .mb .btns {
+    position: sticky;
+    bottom: -18px;
+    padding: 12px 0 2px;
+    background: var(--card);
+  }
+
+  :is(.teacher-portal-root, .admin-portal-root) .top input {
+    min-width: 0;
+  }
+
+  :is(.teacher-portal-root, .admin-portal-root) .top {
+    min-width: 0;
+    flex-wrap: wrap;
+  }
+
+  :is(.teacher-portal-root, .admin-portal-root) .top > input {
+    flex: 1 1 100%;
+    max-width: none;
+  }
+
+  :is(.teacher-portal-root, .admin-portal-root) .top > span {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+
+  :is(.teacher-portal-root, .admin-portal-root) .top > .pill {
+    display: none;
+  }
+
+  :is(.teacher-portal-root, .admin-portal-root) .react-footer,
+  .student-footer {
+      padding: 16px;
+      color: var(--status-neutral-fg);
+  }
+}
+
+:is(.teacher-portal-root, .admin-portal-root) .head h1,
+.student-content .head h1 {
+  font-size: clamp(28px, 3vw, 36px);
+  font-weight: 650;
+  letter-spacing: -.04em;
+}
+
+:is(.teacher-portal-root, .admin-portal-root) .head .sub,
+.student-content .head .sub {
+  max-width: 680px;
+  margin-top: 7px;
+  color: var(--status-neutral-fg);
+  line-height: 1.6;
+}
+
+:is(.teacher-portal-root, .admin-portal-root) .card,
+.student-shell .card {
+  border-color: color-mix(in srgb, var(--ol) 86%, transparent);
+  border-radius: var(--radius-lg);
+}
+
+:is(.teacher-portal-root, .admin-portal-root) .card > .ch,
+.student-content .card > .ch {
+  min-height: 60px;
+  padding: 16px 20px;
+}
+
+:is(.teacher-portal-root, .admin-portal-root) .card > .ch h2,
+.student-content .card > .ch h2 {
+  font-size: 16px;
+  font-weight: 650;
+  letter-spacing: -.02em;
+}
+
+:is(.teacher-portal-root, .admin-portal-root) .tbl,
+.student-content .tbl {
+  border-radius: var(--radius-lg);
+}
+
+:is(.teacher-portal-root, .admin-portal-root) table,
+.student-content table {
+  border-spacing: 0;
+}
+
+:is(.teacher-portal-root, .admin-portal-root) th,
+.student-shell th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding-block: 12px;
+  white-space: nowrap;
+}
+
+:is(.teacher-portal-root, .admin-portal-root) td,
+.student-shell td {
+  padding-block: 12px;
+}
+
+:is(.teacher-portal-root, .admin-portal-root) tbody tr,
+.student-shell tbody tr {
+  transition: background-color var(--dur-fast) var(--ease);
+}
+
+:is(.teacher-portal-root, .admin-portal-root) tbody tr:hover td,
+.student-shell tbody tr:hover td {
+  background: color-mix(in srgb, var(--hi) 60%, var(--card));
+}
+
+:is(.teacher-portal-root, .admin-portal-root) .empty,
+.student-content .empty {
+  line-height: 1.6;
+}
+
+:is(.teacher-portal-root, .admin-portal-root) .fs-table-toolbar,
+.student-content .fs-table-toolbar {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--ol);
+  background: color-mix(in srgb, var(--card) 92%, var(--low));
+}
+
+:is(.teacher-portal-root, .admin-portal-root) .fs-table-pagination,
+.student-content .fs-table-pagination {
+  padding: 12px 16px;
+  border-top: 1px solid var(--ol);
+}
+
+:is(.teacher-portal-root, .admin-portal-root) .fs-filter-chip,
+.student-content .fs-filter-chip {
+  border-radius: var(--radius-full);
+}
+
+:is(.teacher-portal-root, .admin-portal-root) .fs-sort-button:hover,
+.student-content .fs-sort-button:hover {
+  color: var(--ac);
+}
+
+:is(.teacher-portal-root, .admin-portal-root) .fs-field,
+.student-content .fs-field {
+  min-width: 0;
+}
+
+:is(.teacher-portal-root, .admin-portal-root) input,
+:is(.teacher-portal-root, .admin-portal-root) select,
+:is(.teacher-portal-root, .admin-portal-root) textarea,
+.student-content input,
+.student-content select,
+.student-content textarea {
+  transition: border-color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
+
+.meeting-audience {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 14px;
+  border: 1px solid var(--ol);
+  border-radius: var(--radius-md);
+}
+
+.meeting-audience legend {
+  padding: 0 6px;
+  font-weight: 700;
+}
+
+.meeting-choice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid var(--ol);
+  border-radius: var(--radius-sm);
+  background: var(--card);
+  cursor: pointer;
+}
+
+.meeting-choice input {
+  width: auto;
+  margin: 0;
+}
+
+.meeting-choice span {
+  display: grid;
+  min-width: 0;
+}
+
+.meeting-choice small {
+  color: var(--mut);
+}
+
+.room-wrap {
+  width: min(1120px, calc(100% - 32px));
+  margin: 24px auto 48px;
+}
+
+.room-header,
+.room-title,
+.room-subtitle,
+.room-person,
+.room-invite {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.room-header {
+  justify-content: space-between;
+  margin-bottom: 18px;
+}
+
+.room-brand {
+  color: var(--mut);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.room-main,
+.room-card {
+  padding: 20px;
+  margin-top: 16px;
+}
+
+.room-title {
+  justify-content: space-between;
+}
+
+.room-title h1 {
+  margin: 0;
+}
+
+.room-title p {
+  margin: 6px 0 0;
+  color: var(--mut);
+}
+
+.room-stage {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  min-height: 300px;
+  margin: 20px 0;
+  padding: 28px;
+  border: 1px solid var(--ol);
+  border-radius: var(--radius-lg);
+  background: var(--low);
+  text-align: center;
+}
+
+.room-stage-icon {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: var(--pr);
+  color: var(--onpr);
+}
+
+.room-stage-icon .i {
+  font-size: 36px;
+}
+
+.room-stage h2 {
+  margin: 14px 0 4px;
+}
+
+.room-stage p {
+  max-width: 640px;
+  color: var(--mut);
+}
+
+.room-controls,
+.room-people,
+.meeting-history {
+  display: grid;
+  gap: 10px;
+}
+
+.room-controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin-top: 12px;
+}
+
+.room-subtitle {
+  justify-content: space-between;
+}
+
+.room-subtitle h2,
+.room-card h2 {
+  margin: 4px 0 12px;
+  font-size: 17px;
+}
+
+.room-person {
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid var(--ol);
+  border-radius: var(--radius-sm);
+}
+
+.room-person .grow {
+  flex: 1;
+  min-width: 0;
+}
+
+.room-person small {
+  display: block;
+  color: var(--mut);
+}
+
+.room-avatar {
+  display: grid;
+  flex: 0 0 38px;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--hi);
+  color: var(--tx);
+  font-weight: 700;
+}
+
+.room-time {
+  color: var(--mut);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.room-invite select {
+  flex: 1;
+  min-width: 0;
+}
+
+.room-empty {
+  padding: 18px;
+  color: var(--mut);
+  text-align: center;
+}
+
+.room-error {
+  color: var(--status-danger-fg);
+  margin-top: 14px;
+}
+
+.room-toast {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  padding: 12px 16px;
+  border-radius: var(--radius-sm);
+  background: var(--tx);
+  color: var(--bg);
+}
+
+@media print {
+  :is(.teacher-portal-root, .admin-portal-root, .student-shell) :is(.top, .teacher-sidebar, .admin-sidebar, .student-sidebar, .student-bottom-nav, .student-topbar),
+  .room-header,
+  .room-controls,
+  .room-invite {
+    display: none !important;
+  }
+
+  :is(.teacher-portal-root, .admin-portal-root, .student-shell) main,
+  :is(.teacher-portal-root, .admin-portal-root, .student-shell) .admin-main,
+  .room-wrap {
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+  }
+
+  table { min-width: 0; }
+  .tbl, .fs-table-scroll { max-height: none; overflow: visible; }
+}
+
+.brand-monogram {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--grad-brand);
+  color: var(--on-primary);
+}
+
+.brand-monogram svg {
+  width: 28px;
+  height: 28px;
+}
+
+@media (max-width: 820px) {
+  :is(.teacher-portal-root, .admin-portal-root) {
+    display: block;
+    padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+  }
+
+  :is(.teacher-portal-root, .admin-portal-root) :is(.teacher-sidebar, .admin-sidebar) {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 25;
+    width: 100%;
+    height: calc(68px + env(safe-area-inset-bottom, 0px));
+    flex-direction: row;
+    gap: 2px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    border-top: 1px solid var(--ol);
+    border-right: 0;
+    border-bottom: 0;
+    padding: 6px 6px calc(6px + env(safe-area-inset-bottom, 0px));
+    background: color-mix(in srgb, var(--card) 94%, transparent);
+    box-shadow: 0 -8px 24px rgb(15 23 42 / .08);
+    backdrop-filter: blur(12px);
+  }
+
+  :is(.teacher-portal-root, .admin-portal-root) :is(.teacher-sidebar, .admin-sidebar) .logo,
+  :is(.teacher-portal-root, .admin-portal-root) :is(.teacher-sidebar, .admin-sidebar) .pf,
+  :is(.teacher-portal-root, .admin-portal-root) :is(.teacher-sidebar, .admin-sidebar) .flex-1,
+  :is(.teacher-portal-root, .admin-portal-root) :is(.teacher-sidebar, .admin-sidebar) .admin-nav-heading,
+  :is(.teacher-portal-root, .admin-portal-root) :is(.teacher-sidebar, .admin-sidebar) .admin-sidebar-close,
+  :is(.teacher-portal-root, .admin-portal-root) :is(.teacher-sidebar, .admin-sidebar) .admin-sidebar-utilities {
+    display: none;
+  }
+
+  :is(.teacher-portal-root, .admin-portal-root) :is(.teacher-sidebar, .admin-sidebar) :is(nav, .admin-nav) {
+    display: flex;
+    width: 100%;
+    align-items: stretch;
+    gap: 2px;
+  }
+
+  :is(.teacher-portal-root, .admin-portal-root) :is(.teacher-sidebar, .admin-sidebar) :is(nav a, .admin-nav-link) {
+    min-width: 68px;
+    min-height: 44px;
+    flex: 1 0 68px;
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    border: 0;
+    border-radius: 8px;
+    padding: 5px 4px;
+    text-align: center;
+    font-size: 10px;
+  }
+
+  :is(.teacher-portal-root, .admin-portal-root) :is(.teacher-sidebar, .admin-sidebar) :is(nav a.on, .admin-nav-link.on) {
+    border: 0;
+    background: var(--ac-tint);
+  }
+
+  :is(.teacher-portal-root, .admin-portal-root) main,
+  :is(.teacher-portal-root, .admin-portal-root) .admin-main {
+    width: 100%;
+  }
+}
+
+@media (max-width: 600px) {
+  .room-wrap {
+    margin-top: 16px;
+  }
+
+  .room-main,
+  .room-card {
+    padding: 14px;
+  }
+
+  .room-title {
+    align-items: flex-start;
+  }
+
+  .room-stage {
+    min-height: 250px;
+    padding: 18px;
+  }
+
+  .room-invite {
+    align-items: stretch;
+    flex-direction: column;
+  }
+}
