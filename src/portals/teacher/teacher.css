@@ -22,15 +22,9 @@
 .teacher-today-row:last-child,.teacher-review-row:last-child{border-bottom:0}
 .teacher-today-row:hover:not(:disabled),.teacher-review-row:hover:not(:disabled){background:var(--low);box-shadow:none}
 .teacher-today-time{min-width:76px;color:var(--mut);font-size:13px;font-variant-numeric:tabular-nums}
-.teacher-today-copy,.teacher-review-copy,.teacher-submission-copy{display:grid;gap:3px;min-width:0;flex:1}
-.teacher-today-copy b,.teacher-review-copy b,.teacher-submission-copy b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.teacher-today-copy small,.teacher-review-copy small,.teacher-submission-copy small{color:var(--mut);font-size:12px}
-.teacher-review-icon{display:grid;flex:none;width:36px;height:36px;place-items:center;border:1px solid var(--ol);border-radius:10px;background:var(--low);color:var(--tx)}
-.teacher-review-row>.i{width:18px;color:var(--mut)}
-.teacher-submission-row{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(100px,.8fr) 44px;align-items:center;gap:16px;padding:14px 20px;border-top:1px solid var(--ol)}
-.teacher-submission-bar{height:7px;overflow:hidden;border-radius:var(--radius-full);background:var(--hi)}
-.teacher-submission-bar span{display:block;height:100%;border-radius:inherit;background:var(--ac);transform:scaleX(0);transform-origin:left center;animation:ui-progress-fill 650ms var(--ease) 80ms both;transition:width var(--dur) var(--ease)}
-.teacher-submission-value{text-align:right;font-size:13px;font-variant-numeric:tabular-nums}
+.teacher-today-copy,.teacher-review-copy{display:grid;gap:3px;min-width:0;flex:1}
+.teacher-today-copy b,.teacher-review-copy b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.teacher-today-copy small,.teacher-review-copy small{color:var(--mut);font-size:12px}
 .react-crumb{display:flex;gap:8px;align-items:center;margin-bottom:12px;color:var(--mut);font-size:13px}
 .react-crumb button{padding:2px 6px}
 .meeting-audience{margin:10px 0 16px}
@@ -122,65 +116,16 @@
 .teacher-portal-root .top .fs-portal-menus{margin-left:auto}
 
 .teacher-kpis{grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
-.teacher-kpi{min-height:132px;padding:20px}
-.teacher-kpi .k{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.teacher-kpi .k .i{width:34px;height:34px;padding:8px;border-radius:11px;background:var(--hi);color:var(--ac);font-size:18px}
-.teacher-kpi .big{margin:12px 0 3px;font-size:30px}
-.teacher-today{border-color:color-mix(in srgb,var(--ac) 14%,var(--ol))}
-.teacher-today>.ch{background:linear-gradient(90deg,color-mix(in srgb,var(--ac) 5%,var(--card)),var(--card) 76%)}
-.teacher-today-row{min-height:68px}
+.teacher-today-row{min-height:60px}
 .teacher-today-time{display:grid;min-width:76px;justify-items:center;border-right:1px solid var(--ol);padding-right:14px;color:var(--ac);font-weight:650}
-.teacher-today-row .pill{flex:none}
-.teacher-schedule-empty{display:flex;align-items:center;gap:14px;padding:20px}
-.teacher-schedule-empty>.i{width:42px;height:42px;padding:10px;border-radius:13px;background:var(--hi);color:var(--ac);font-size:22px}
-.teacher-schedule-empty>div{flex:1}
-.teacher-schedule-empty b{font-size:14px}
-.teacher-schedule-empty p{margin:3px 0 0}
-.teacher-review-queue{border-color:color-mix(in srgb,var(--wn) 36%,var(--ol));box-shadow:0 8px 24px -18px color-mix(in srgb,var(--wn) 55%,transparent)}
-.teacher-review-queue>.ch{align-items:center;background:linear-gradient(105deg,color-mix(in srgb,var(--wnb) 84%,var(--card)),var(--card) 76%)}
-.teacher-review-eyebrow{display:flex;align-items:center;gap:5px;margin-bottom:5px;color:var(--status-warning-fg);font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase}
-.teacher-review-eyebrow .i{width:15px;height:15px;font-size:15px}
-.teacher-review-queue>.ch h2{margin-bottom:3px;font-size:20px}
-.teacher-review-total{display:grid;min-width:64px;justify-items:center;border:1px solid var(--ol);border-radius:14px;padding:7px 12px;background:var(--card);font-size:23px;font-weight:700;line-height:1.05;font-variant-numeric:tabular-nums}
-.teacher-review-total small{margin-top:4px;color:var(--mut);font-size:10px;font-weight:600}
-.teacher-review-total.has-items{border-color:color-mix(in srgb,var(--wn) 32%,var(--ol));background:var(--wnb);color:var(--status-warning-fg)}
-.teacher-review-icon{border-color:color-mix(in srgb,var(--wn) 20%,var(--ol));background:color-mix(in srgb,var(--wnb) 64%,var(--card));color:var(--status-warning-fg)}
-.teacher-review-row{min-height:66px}
-.teacher-quick-actions,.teacher-performance{padding:0;overflow:hidden}
-.teacher-quick-actions>.ch,.teacher-performance>.ch{padding:16px 20px}
-.teacher-quick-actions>.ch h2,.teacher-performance>.ch h2{margin:0 0 3px;font-size:18px}
-.teacher-quick-action-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;padding:0 16px 16px}
-.teacher-quick-action{display:grid;grid-template-columns:38px minmax(0,1fr) 18px;align-items:center;gap:10px;min-height:70px;padding:11px;border-color:var(--ol);text-align:left}
-.teacher-quick-action>span:nth-child(2){display:grid;gap:3px;min-width:0}
-.teacher-quick-action b{font-size:13px}
-.teacher-quick-action small{overflow:hidden;color:var(--mut);font-size:11px;text-overflow:ellipsis;white-space:nowrap}
-.teacher-quick-action>.i{width:16px;color:var(--mut)}
-.teacher-quick-action-icon{display:grid;width:36px;height:36px;place-items:center;border-radius:11px;background:var(--hi);color:var(--ac)}
-.teacher-quick-action-icon .i{width:19px;height:19px}
-.teacher-quick-action:hover:not(:disabled){transform:translateY(-1px);border-color:color-mix(in srgb,var(--ac) 38%,var(--ol));background:var(--low)}
-.teacher-performance>.ch>.i{width:36px;height:36px;padding:8px;border-radius:11px;background:var(--hi);color:var(--ac)}
-.teacher-performance-row{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(100px,.8fr) 48px;align-items:center;gap:14px;padding:14px 20px;border-top:1px solid var(--ol)}
-.teacher-performance-copy{display:grid;gap:3px;min-width:0}
-.teacher-performance-copy b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.teacher-performance-copy small,.teacher-performance-detail{color:var(--mut);font-size:11px}
-.teacher-performance-detail{grid-column:1/-1;margin-top:-8px}
-.teacher-performance-row .teacher-submission-bar{height:8px}
+.teacher-today-row .pill,.teacher-review-row .pill{flex:none}
+.teacher-review-row{min-height:60px}
 
 @media(max-width:600px){
   .teacher-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .teacher-kpi{padding:16px}
-  .teacher-kpi .big{font-size:26px}
   .teacher-today-row,.teacher-review-row{gap:9px;padding:12px}
   .teacher-today-time{min-width:61px;padding-right:8px;font-size:11px}
   .teacher-review-row .pill{font-size:10px}
-  .teacher-schedule-empty{align-items:flex-start;flex-wrap:wrap;padding:16px}
-  .teacher-schedule-empty>div{min-width:calc(100% - 60px)}
-  .teacher-schedule-empty>button{width:100%}
-  .teacher-quick-action-grid{grid-template-columns:minmax(0,1fr);padding-inline:12px}
-  .teacher-performance-row{grid-template-columns:minmax(0,1fr) 44px;gap:9px;padding:12px 16px}
-  .teacher-performance-row .teacher-submission-bar{grid-row:2;grid-column:1}
-  .teacher-performance-row .teacher-submission-value{grid-row:2;grid-column:2}
-  .teacher-performance-detail{grid-column:1/-1;margin-top:0}
 }
 
 .teacher-portal-root .teacher-sidebar-label {
@@ -191,29 +136,5 @@
 }
 
 .teacher-portal-root .teacher-sidebar nav a {
-  transition:background-color var(--dur-fast) var(--ease),color var(--dur-fast) var(--ease),box-shadow var(--dur-fast) var(--ease);
-}
-
-.teacher-portal-root .teacher-sidebar nav a .i {
-  transition:transform var(--dur-fast) var(--ease);
-}
-
-.teacher-portal-root .teacher-sidebar nav a.on {
-  box-shadow:inset 3px 0 0 var(--ac);
-}
-
-@media(hover:hover){
-  .teacher-portal-root .teacher-sidebar nav a:hover .i{transform:translateX(1px) scale(1.05)}
-}
-
-.teacher-portal-root .teacher-sidebar-backdrop {
-  animation:fs-fade-in var(--dur-slow) var(--ease) both;
-}
-
-.teacher-portal-root .teacher-sidebar-toggle:hover:not(:disabled) {
-  transform:none;
-}
-
-@media(prefers-reduced-motion:reduce){
-  .teacher-submission-bar span{animation:none!important;transform:none!important}
+  transition:background-color var(--dur-fast) var(--ease),color var(--dur-fast) var(--ease);
 }

@@ -2,7 +2,7 @@ import { Icon } from '../../components/Icon.jsx';
 import React, { useEffect, useState } from 'react';
 import LMS from '../../lib/lms.js';
 import { toggleTheme } from '../../lib/theme.js';
-import { Avatar, ConfirmDialog } from '../../components/index.jsx';
+import { Avatar, ConfirmDialog, lockPageScroll } from '../../components/index.jsx';
 import CommandPalette from '../../components/CommandPalette.jsx';
 import PortalMenus from '../../components/PortalMenus.jsx';
 import './admin-base.css';
@@ -84,14 +84,13 @@ function AdminApp() {
   }, [refreshKey]);
   useEffect(() => {
     if (!mobileOpen) return undefined;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    const unlockScroll = lockPageScroll();
     function onKeyDown(event) {
       if (event.key === 'Escape') setMobileOpen(false);
     }
     window.addEventListener('keydown', onKeyDown);
     return () => {
-      document.body.style.overflow = previousOverflow;
+      unlockScroll();
       window.removeEventListener('keydown', onKeyDown);
     };
   }, [mobileOpen]);
@@ -101,6 +100,7 @@ function AdminApp() {
     const query = new URLSearchParams({ page: next, ...params });
     window.history.pushState({}, '', `?${query}`);
     setMobileOpen(false);
+    window.scrollTo({ top: 0, behavior: 'instant' });
   }
   function theme() { toggleTheme(); }
   const commandPages = routes.filter((route) => !['batch', 'course', 'module'].includes(route))
@@ -205,14 +205,13 @@ function AdminApp() {
             <Icon name={isMobile ? (mobileOpen ? 'close' : 'menu') : (sidebarCollapsed ? 'menu' : 'menu_open')} className="i" aria-hidden="true" />
           </button>
           <span className="admin-page-title">{pageNames[page] || 'Admin'}</span>
-          <CommandPalette pages={commandPages} items={commandItems} onNavigate={go} error={commandError} />
+          <CommandPalette pages={commandPages} items={commandItems} onNavigate={go} error={commandError} showTrigger={page !== 'dashboard'} />
           <PortalMenus name="Administrator" email="root@futuresort.ai" notifications={notifications} notificationError={notificationError} onNavigate={go}
             profilePage="settings" onTheme={theme} />
         </div>
         <div className="wrap" key={`${page}-${refreshKey}`}>
-          {page === 'dashboard' ? <Dashboard go={go} /> : page === 'batches' ? <Batches go={go} /> : page === 'batch' ? <BatchDetail batchId={recordId} go={go} /> : page === 'course' ? <CourseDetail courseId={recordId} go={go} /> : page === 'module' ? <ModuleDetail moduleId={recordId} go={go} /> : page === 'students' ? <Students /> : page === 'teachers' ? <Teachers go={go} /> : page === 'demos' ? <Demos go={go} /> : page === 'live' ? <LiveClasses go={go} /> : page === 'meetings' ? <Meetings /> : page === 'messages' ? <Messages /> : page === 'announcements' ? <Announcements /> : page === 'finance' ? <Finance /> : page === 'settings' ? <Settings /> : page === 'activity' ? <Activity /> : null}
+          {page === 'dashboard' ? <Dashboard go={go} /> : page === 'batches' ? <Batches go={go} /> : page === 'batch' ? <BatchDetail batchId={recordId} go={go} /> : page === 'course' ? <CourseDetail courseId={recordId} go={go} /> : page === 'module' ? <ModuleDetail moduleId={recordId} go={go} /> : page === 'students' ? <Students go={go} /> : page === 'teachers' ? <Teachers go={go} /> : page === 'demos' ? <Demos go={go} /> : page === 'live' ? <LiveClasses go={go} /> : page === 'meetings' ? <Meetings /> : page === 'messages' ? <Messages /> : page === 'announcements' ? <Announcements /> : page === 'finance' ? <Finance /> : page === 'settings' ? <Settings /> : page === 'activity' ? <Activity /> : null}
         </div>
-        <footer className="react-footer admin-footer"><b>FutureSort LMS</b><span>Admin Portal</span></footer>
       </main>
     </div>
   );

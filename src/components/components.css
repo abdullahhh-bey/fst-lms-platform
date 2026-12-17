@@ -116,28 +116,57 @@
 .fs-modal-backdrop {
   position: fixed;
   inset: 0;
-  z-index: var(--z-overlay);
+  z-index: var(--z-modal);
   display: grid;
   place-items: center;
-  overflow: auto;
-  padding: var(--space-4);
-  background: var(--overlay);
-  animation: fs-fade-in var(--dur-slow) var(--ease) both;
+  overflow: hidden;
+  padding: var(--space-6) var(--space-4);
+  background: var(--modal-scrim);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+  animation: fs-scrim-in var(--dur-modal-in) var(--ease-out) both;
 }
 
-.fs-modal-backdrop.is-closing { animation-direction: reverse; }
+.fs-modal-backdrop.is-closing {
+  pointer-events: none;
+  animation: fs-scrim-out var(--dur-modal-out) var(--ease-in) both;
+}
 
 .fs-modal-panel {
   max-width: min(560px, calc(100vw - 32px));
-  max-height: min(92vh, 900px);
+  max-height: min(calc(100dvh - 48px), 900px);
   overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid color-mix(in srgb, var(--ol) 80%, transparent);
   outline: none;
-  box-shadow: var(--shadow-2);
-  animation: fs-modal-in var(--dur-slow) var(--ease) both;
+  box-shadow: var(--shadow-modal);
+  animation: fs-modal-in var(--dur-modal-in) var(--ease-out) both;
+  scrollbar-width: thin;
+  scrollbar-color: var(--hi) transparent;
 }
 
 .fs-modal-panel.is-closing {
-  animation-direction: reverse;
+  animation: fs-modal-out var(--dur-modal-out) var(--ease-in) both;
+}
+
+@media (max-width: 600px) {
+  .fs-modal-backdrop:not(.fs-command-backdrop) {
+    align-items: end;
+    padding: var(--space-3) var(--space-2) 0;
+  }
+
+  .fs-modal-backdrop:not(.fs-command-backdrop) > .fs-modal-panel {
+    width: 100%;
+    max-width: none;
+    max-height: 88dvh;
+    border-bottom: 0;
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    animation-name: fs-sheet-in;
+  }
+
+  .fs-modal-backdrop:not(.fs-command-backdrop) > .fs-modal-panel.is-closing {
+    animation-name: fs-sheet-out;
+  }
 }
 
 .fs-modal-panel:focus-visible {
@@ -177,11 +206,11 @@
   background: var(--card);
   color: var(--status-success-fg);
   box-shadow: var(--shadow-2);
-  animation: fs-toast-in 220ms var(--ease) both;
+  animation: fs-toast-in 180ms var(--ease) both;
 }
 
 .fs-toast.is-closing {
-  animation-direction: reverse;
+  animation: fs-toast-out 150ms var(--ease) both;
 }
 
 .fs-toast-error {
@@ -688,12 +717,11 @@
   border-radius: var(--radius-md);
   background: var(--card);
   box-shadow: var(--shadow-2);
-  transform-origin: top right;
-  animation: fs-menu-in var(--dur) var(--ease) both;
+  animation: fs-menu-in 120ms var(--ease) both;
 }
 
 .fs-portal-menu-panel.is-closing {
-  animation-direction: reverse;
+  animation: fs-menu-out 100ms var(--ease) both;
 }
 .fs-portal-menu-heading { display: flex; justify-content: space-between; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--ol); }
 .fs-portal-menu-heading span,
@@ -733,54 +761,6 @@
 .fs-portal-identity small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fs-portal-profile-panel .fs-portal-menu-action:last-child { border-bottom: 0; }
 
-@keyframes fs-chart-fade {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-
-@keyframes fs-chart-draw {
-  from { stroke-dashoffset: 120; }
-  to { stroke-dashoffset: 0; }
-}
-
-.fs-chart-viewport.is-animating .fs-chart-area-fill {
-  animation: fs-chart-fade 420ms var(--ease) both;
-}
-
-.fs-chart-viewport.is-animating .fs-chart-line,
-.fs-chart-viewport.is-animating .fs-chart-sparkline polyline {
-  animation: fs-chart-draw 600ms var(--ease) both;
-}
-
-.fs-chart-viewport.is-animating .fs-chart-sparkline circle {
-  animation: fs-chart-fade 220ms var(--ease) 360ms both;
-}
-
-.fs-chart-bars.is-animating .fs-chart-bar {
-  transform-box: fill-box;
-  transform-origin: center bottom;
-  animation: fs-chart-bar-rise 520ms var(--ease) both;
-  animation-delay: var(--chart-delay, 0ms);
-}
-
-.fs-chart-heatmap.is-animating .fs-chart-heatmap-cell {
-  animation: fs-chart-fade 240ms var(--ease) both;
-}
-
-.fs-chart-ring.is-animating .ring-fill {
-  animation: fs-ring-draw 650ms var(--ease) both;
-}
-
-@keyframes fs-chart-bar-rise {
-  from { opacity: .5; transform: scaleY(.04); }
-  to { opacity: 1; transform: scaleY(1); }
-}
-
-@keyframes fs-ring-draw {
-  from { stroke-dashoffset: var(--ring-circumference); }
-  to { stroke-dashoffset: var(--ring-offset); }
-}
-
 .sr-only {
   position: absolute;
   width: 1px;
@@ -796,50 +776,55 @@
   to { opacity: 1; }
 }
 
+@keyframes fs-scrim-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes fs-scrim-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
 @keyframes fs-modal-in {
-  from { opacity: 0; transform: translateY(6px) scale(.99); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
+  from { opacity: 0; transform: translateY(6px); }
+}
+
+@keyframes fs-modal-out {
+  to { opacity: 0; transform: translateY(4px); }
+}
+
+@keyframes fs-sheet-in {
+  from { transform: translateY(100%); }
+}
+
+@keyframes fs-sheet-out {
+  to { transform: translateY(100%); }
 }
 
 @keyframes fs-menu-in {
-  from { opacity: 0; transform: translateY(-4px) scale(.99); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
+  from { opacity: 0; }
+}
+
+@keyframes fs-menu-out {
+  to { opacity: 0; }
 }
 
 @keyframes fs-toast-in {
   from { opacity: 0; transform: translateY(6px); }
-  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes fs-toast-out {
+  to { opacity: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .fs-skeleton-line { animation: none; }
-  .fs-progress-track span { transition: none; }
-  .fs-progress-track span,
-  .bar i,
-  .teacher-submission-bar span { transform: none; }
-  .fs-chart-area-fill,
-  .fs-chart-sparkline polyline,
-  .fs-chart-heatmap-cell { animation: none; }
-  .fs-chart-viewport .fs-chart-area-fill,
-  .fs-chart-viewport .fs-chart-line,
-  .fs-chart-viewport .fs-chart-sparkline polyline,
-  .fs-chart-viewport .fs-chart-sparkline circle,
-  .fs-chart-viewport .fs-chart-heatmap-cell,
-  .fs-chart-bars .fs-chart-bar {
-    animation: none !important;
-    opacity: 1 !important;
-    stroke-dashoffset: 0 !important;
-    transform: none !important;
-  }
-  .fs-chart-ring .ring-fill {
-    animation: none !important;
-    opacity: 1 !important;
-    transform: none !important;
-  }
+  .fs-skeleton-line,
   .fs-modal-backdrop,
   .fs-modal-panel,
   .fs-toast,
   .fs-portal-menu-panel { animation: none; }
+  .fs-progress-track span { transition: none; }
 }
 @media (max-width: 520px) {
   .fs-command-trigger { width: 38px; min-width: 38px; justify-content: center; padding: 6px; }
@@ -851,25 +836,4 @@
 
 @media (max-width: 600px) {
   .fs-confirm { padding: var(--card-padding-mobile); }
-}
-
-.fs-modal-backdrop.is-closing {
-  pointer-events: none;
-}
-
-.fs-toast-success>.i {
-  animation: fs-success-pop 260ms var(--ease) both;
-}
-
-@keyframes fs-success-pop {
-  from { opacity: .7; transform: scale(.85); }
-  to { opacity: 1; transform: scale(1); }
-}
-
-@keyframes ui-option-select {
-  50% { transform: scale(1.01); }
-}
-
-.att-check input:checked {
-  animation: ui-option-select 180ms var(--ease);
 }

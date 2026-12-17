@@ -1,33 +1,28 @@
-/* FutureSort professional theme layer.
+/* FutureSort theme layer.
    Loaded LAST in every entry (after each portal's own CSS) so it can refine surfaces
    without touching the portal stylesheets. Palette lives in design-tokens.css. */
 
 :root {
   --nav-bg: #0D2440;
-  --nav-bg-2: #0A1B31;
-  --brand-ink: #0F4C81;
-  --brand-teal: #0B7A72;
-  --btn-grad: linear-gradient(135deg, #0F4C81 0%, #0B7A72 100%);
 }
-:root[data-theme=dark] { --nav-bg: #0B1830; --nav-bg-2: #07101F; --btn-grad: linear-gradient(135deg, #6DB6F5 0%, #4FD1C5 100%); }
+:root[data-theme=dark] { --nav-bg: #0B1830; }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme=light]) { --nav-bg: #0B1830; --nav-bg-2: #07101F; --btn-grad: linear-gradient(135deg, #6DB6F5 0%, #4FD1C5 100%); }
+  :root:not([data-theme=light]) { --nav-bg: #0B1830; }
 }
 
 html { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
-body { background: var(--bg); font-feature-settings: "ss01", "cv11"; }
-h1, h2, h3 { letter-spacing: -.02em; font-weight: 650; }
+body { background: var(--bg); }
+h1, h2, h3 { letter-spacing: -.01em; font-weight: 650; }
 ::selection { background: color-mix(in srgb, var(--primary) 22%, transparent); }
 
 /* ---------- Buttons ---------- */
 button.p, .btn.p, a.btn.p {
-  border: 0;
-  background: var(--btn-grad);
+  border-color: var(--primary);
+  background: var(--primary);
   color: var(--on-primary);
-  box-shadow: 0 1px 2px rgb(11 58 102 / .25), 0 6px 14px -6px rgb(15 76 129 / .55);
+  box-shadow: none;
 }
-button.p:hover:not(:disabled), .btn.p:hover { filter: brightness(1.07); box-shadow: 0 2px 4px rgb(11 58 102 / .25), 0 10px 20px -8px rgb(15 76 129 / .6); }
-button.p:active:not(:disabled), .btn.p:active { filter: brightness(.96); transform: translateY(1px); }
+button.p:hover:not(:disabled), .btn.p:hover { background: color-mix(in srgb, var(--primary) 88%, #000); box-shadow: none; }
 
 /* ---------- Cards, tables, top bars ---------- */
 :is(.teacher-portal-root, .admin-portal-root) .card,
@@ -42,19 +37,18 @@ button.p:active:not(:disabled), .btn.p:active { filter: brightness(.96); transfo
   color: var(--mut);
   font-size: 12px;
   font-weight: 600;
-  letter-spacing: .01em;
 }
-:is(.teacher-portal-root, .admin-portal-root, .student-shell) tbody tr:hover td { background: var(--ac-tint); }
+:is(.teacher-portal-root, .admin-portal-root, .student-shell) tbody tr:hover td { background: var(--low); }
 :is(.teacher-portal-root, .admin-portal-root) .top,
 .student-shell .student-topbar {
   border-bottom: 1px solid var(--ol);
-  background: color-mix(in srgb, var(--card) 88%, transparent);
-  backdrop-filter: saturate(160%) blur(14px);
+  background: var(--card);
+  backdrop-filter: none;
 }
 input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):focus,
 select:focus, textarea:focus { border-color: var(--primary); box-shadow: var(--focus-shadow); outline: none; }
 
-/* ---------- Dark navy sidebars (all three portals) ----------
+/* ---------- Sidebars (all three portals) ----------
    Local token overrides recolour every existing var() inside the sidebar. */
 .admin-sidebar, .teacher-sidebar, .student-sidebar {
   --card: var(--nav-bg);
@@ -67,7 +61,7 @@ select:focus, textarea:focus { border-color: var(--primary); box-shadow: var(--f
   --pr: #FFFFFF;
   --onpr: #0F4C81;
   --focus-ring: #8CCBFF;
-  background: linear-gradient(180deg, var(--nav-bg) 0%, var(--nav-bg-2) 100%) !important;
+  background: var(--nav-bg) !important;
   color: var(--tx);
   border-right: 0 !important;
   box-shadow: none !important;
@@ -77,68 +71,39 @@ select:focus, textarea:focus { border-color: var(--primary); box-shadow: var(--f
 .student-sidebar .logo b {
   background: #FFFFFF;
   color: #0F4C81;
-  border-radius: 11px;
-  box-shadow: 0 0 0 3px rgb(255 255 255 / .10);
+  border-radius: 8px;
+  box-shadow: none;
 }
 .admin-sidebar .logo, .teacher-sidebar .logo, .student-sidebar .logo { color: #FFFFFF; }
 .admin-sidebar .logo small, .teacher-sidebar .logo small, .student-sidebar .logo small { color: var(--mut); }
 .admin-portal-root .admin-sidebar .admin-nav a.admin-nav-link.on,
 .teacher-portal-root .teacher-sidebar nav a.on,
 .student-sidebar nav a.on {
-  background: rgb(255 255 255 / .13);
+  background: rgb(255 255 255 / .12);
   color: #FFFFFF;
-  box-shadow: inset 3px 0 0 var(--gold);
+  box-shadow: none;
 }
 .admin-portal-root .admin-sidebar .admin-nav a.admin-nav-link.on .i,
 .teacher-portal-root .teacher-sidebar nav a.on .i,
-.student-sidebar nav a.on .i { color: var(--gold); }
-.admin-sidebar .pf, .teacher-sidebar .pf, .student-sidebar .pf { background: rgb(255 255 255 / .07); border: 1px solid rgb(255 255 255 / .08); }
+.student-sidebar nav a.on .i { color: #FFFFFF; }
+.admin-sidebar .pf, .teacher-sidebar .pf, .student-sidebar .pf { background: rgb(255 255 255 / .06); border: 1px solid rgb(255 255 255 / .08); }
 
 /* ---------- Sign-in brand panel ---------- */
 .auth-brand-panel {
   --tx: #F2F7FD;
   --mut: #B9CBE3;
-  --ac: var(--gold);
   --on-primary: #0F4C81;
   border: 0;
-  background:
-    radial-gradient(120% 80% at 100% 0%, rgb(11 122 114 / .55) 0%, transparent 60%),
-    linear-gradient(160deg, #0B2A4D 0%, #0B3358 55%, #0A4A5A 100%);
+  background: var(--nav-bg);
   color: var(--tx);
-  box-shadow: var(--shadow-2);
 }
-.auth-brand-mark { background: #FFFFFF; box-shadow: 0 0 0 4px rgb(255 255 255 / .12); }
-.auth-brand-art { opacity: .22; }
-.auth-brand-eyebrow { color: var(--gold); }
+.auth-brand-mark { background: #FFFFFF; }
 
 /* ---------- Landing page ---------- */
-.home {
-  position: relative;
-}
-.home::before {
-  content: "";
-  position: absolute;
-  inset: 0 -50vw auto;
-  z-index: -1;
-  height: 620px;
-  background:
-    radial-gradient(60% 100% at 85% 0%, color-mix(in srgb, var(--brand-teal) 16%, transparent) 0%, transparent 70%),
-    radial-gradient(50% 90% at 5% 0%, color-mix(in srgb, var(--brand-ink) 14%, transparent) 0%, transparent 70%);
-  pointer-events: none;
-}
-.home-brand-mark { background: var(--btn-grad); color: var(--on-primary); font-weight: 700; box-shadow: 0 6px 14px -6px rgb(15 76 129 / .6); }
-.home-eyebrow i { background: var(--gold); }
-.home h1 { font-weight: 700; letter-spacing: -.045em; }
+.home-brand-mark { background: var(--primary); color: var(--on-primary); font-weight: 700; }
+.home h1 { font-weight: 700; }
 .home h1 em { color: var(--primary); }
-.home-primary { background: var(--btn-grad); color: var(--on-primary); box-shadow: 0 10px 24px -10px rgb(15 76 129 / .7); }
-.home-preview { transform: none; border-radius: 16px; }
-.home-preview:hover { transform: translateY(-3px); }
+.home-primary { background: var(--primary); color: var(--on-primary); box-shadow: none; }
+.home-preview { transform: none; border-radius: 12px; }
 .home-preview-top { background: var(--low); }
-.home-card { position: relative; overflow: hidden; }
-.home-card::before { content: ""; position: absolute; inset: 0 0 auto; height: 3px; background: var(--btn-grad); opacity: .85; }
 .home-card-top > span { color: var(--primary); font-weight: 600; }
-.home-card-top .i { padding: 8px; box-sizing: content-box; border-radius: 10px; background: var(--ac-tint); }
-
-@media (prefers-reduced-motion: reduce) {
-  button.p:active:not(:disabled), .btn.p:active { transform: none; }
-}

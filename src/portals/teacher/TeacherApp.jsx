@@ -2,7 +2,7 @@ import { Icon } from '../../components/Icon.jsx';
 import React, { useEffect, useState } from 'react';
 import LMS from '../../lib/lms.js';
 import { toggleTheme } from '../../lib/theme.js';
-import { Avatar } from '../../components/index.jsx';
+import { Avatar, lockPageScroll } from '../../components/index.jsx';
 import './teacher-base.css';
 import '../../styles/portal-design.css';
 import './teacher.css';
@@ -51,14 +51,13 @@ function TeacherApp() {
 
   useEffect(() => {
     if (!mobileOpen) return undefined;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    const unlockScroll = lockPageScroll();
     function onKeyDown(event) {
       if (event.key === 'Escape') setMobileOpen(false);
     }
     window.addEventListener('keydown', onKeyDown);
     return () => {
-      document.body.style.overflow = previousOverflow;
+      unlockScroll();
       window.removeEventListener('keydown', onKeyDown);
     };
   }, [mobileOpen]);
@@ -128,6 +127,7 @@ function TeacherApp() {
     const query = new URLSearchParams({ page: next, ...params });
     if (next === 'module') setModuleId(params.module || '');
     window.history.pushState({}, '', `?${query}`);
+    window.scrollTo({ top: 0, behavior: 'instant' });
   }
   function signOut() {
     LMS.logout();
@@ -152,7 +152,7 @@ function TeacherApp() {
         <div className="flex-1" />
       </aside>
       <main>
-        <Header teacher={auth.teacher} onSignOut={signOut} onTheme={theme} sidebarCollapsed={sidebarCollapsed} isMobile={isMobile} mobileOpen={mobileOpen}
+        <Header teacher={auth.teacher} page={page} onSignOut={signOut} onTheme={theme} sidebarCollapsed={sidebarCollapsed} isMobile={isMobile} mobileOpen={mobileOpen}
           onToggleMobile={() => setMobileOpen((open) => !open)}
           onToggleSidebar={() => setSidebarCollapsed((collapsed) => !collapsed)} commandPages={commandPages} commandItems={commandItems}
           commandError={commandError} notifications={notifications} notificationError={notificationError} go={go} />
@@ -169,7 +169,6 @@ function TeacherApp() {
           {page === 'assignment' && <AssignmentDetail go={go} />}
           {page === 'quiz' && <QuizDetail go={go} />}
         </div>
-        <footer className="react-footer"><b>FutureSort LMS</b><span>Teacher Portal</span></footer>
       </main>
     </div>
   );

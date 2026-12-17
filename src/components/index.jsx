@@ -1,73 +1,41 @@
 import { Icon } from './Icon.jsx';
-import React, { cloneElement, isValidElement, useCallback, useEffect, useRef, useState } from 'react';
+import React, { cloneElement, isValidElement, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import './components.css';
 
 const focusableSelector = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+const MODAL_EXIT_MS = 200;
+// Portal-scoped styles (e.g. `.admin-portal-root .admin-main h2`) must still apply, so dialogs mount in
+// the portal's main element rather than <body>; these elements must never carry a transform or filter.
+const PORTAL_ROOTS = '.admin-main, .teacher-portal-root > main, .student-main';
+let scrollLocks = 0;
 
-export function PageHead({ title, subtitle, action, breadcrumbs }) {
-  return <>
-    <header className="fs-page-header">
-      {breadcrumbs || <nav className="fs-page-breadcrumbs" aria-label="Breadcrumb">
-        <ol>
-          <li>Workspace</li>
-          <li aria-current="page">{title}</li>
-        </ol>
-      </nav>}
-      <div className="head">
-        <div><h1>{title}</h1>{subtitle && <p className="sub">{subtitle}</p>}</div>
-        {action && <div className="btns">{action}</div>}
-      </div>
-    </header>
-  </>;
+export function lockPageScroll() {
+  scrollLocks += 1;
+  document.documentElement.classList.add('fs-scroll-locked');
+  return () => {
+    scrollLocks = Math.max(0, scrollLocks - 1);
+    if (!scrollLocks) document.documentElement.classList.remove('fs-scroll-locked');
+  };
 }
 
-export function CountUp({ value, duration = 550 }) {
-  const raw = String(value ?? '');
-  const match = raw.match(/^([+-]?\d+(?:\.\d+)?)(.*)$/);
-  const target = match ? Number(match[1]) : NaN;
-  const precision = match?.[1].split('.')[1]?.length || 0;
-  const [count, setCount] = useState(0);
+export function PageHead({ title, subtitle, action, breadcrumbs }) {
+  return <header className="fs-page-header">
+    {breadcrumbs}
+    <div className="head">
+      <div><h1>{title}</h1>{subtitle && <p className="sub">{subtitle}</p>}</div>
+      {action && <div className="btns">{action}</div>}
+    </div>
+  </header>;
+}
 
-  useEffect(() => {
-    if (!Number.isFinite(target)) return undefined;
-    if (typeof window === 'undefined' || typeof window.requestAnimationFrame !== 'function') {
-      setCount(target);
-      return undefined;
-    }
-    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      setCount(target);
-      return undefined;
-    }
-
-    let start;
-    let frame;
-    const update = (timestamp) => {
-      if (start === undefined) start = timestamp;
-      const progress = Math.min(1, (timestamp - start) / duration);
-      const eased = 1 - (1 - progress) ** 3;
-      setCount(target * eased);
-      if (progress < 1) frame = window.requestAnimationFrame(update);
-    };
-
-    frame = window.requestAnimationFrame(update);
-    return () => window.cancelAnimationFrame(frame);
-  }, [duration, target]);
-
-  if (!Number.isFinite(target)) return <span>{raw}</span>;
-  return <span className="count-up">{`${(Math.round(count * (10 ** precision)) / (10 ** precision)).toFixed(precision)}${match[2]}`}</span>;
+export function CountUp({ value }) {
+  return <span>{value}</span>;
 }
 
 export function Empty({ title, description, action, icon = 'inbox', children, className = '' }) {
   return <section className={`fs-empty card empty${className ? ` ${className}` : ''}`}>
-    <div className="fs-empty-illustration" aria-hidden="true">
-      <svg viewBox="0 0 120 90" fill="none" focusable="false">
-        <path d="M12 69h96M22 58l16-16 13 12 20-23 13 13 14-17" />
-        <path d="M22 23h21M22 31h12M82 63h15" />
-        <circle cx="71" cy="31" r="3" />
-        <circle cx="98" cy="27" r="3" />
-      </svg>
-      <span className="fs-empty-icon i"><Icon name={icon} /></span>
-    </div>
+    <span className="fs-empty-icon i" aria-hidden="true"><Icon name={icon} /></span>
     <div className="fs-empty-copy">
       {title && <h2>{title}</h2>}
       {description && <p>{description}</p>}
@@ -88,20 +56,41 @@ export function ErrorBox({ title = 'Something went wrong', message, children, ac
   </section>;
 }
 
+const prefersReducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+/* Callers often close a dialog by unmounting it (e.g. a Cancel button calling the parent's onClose),
+   which would skip the exit animation. A static, inert copy plays the exit instead. */
+function playExitGhost(node, host) {
+  if (!node || !host?.isConnected) return;
+  const ghost = node.cloneNode(true);
+  const fields = node.querySelectorAll('input, textarea, select');
+  ghost.querySelectorAll('input, textarea, select').forEach((field, index) => {
+    try { field.value = fields[index]?.value ?? field.value; } catch { /* file inputs reject programmatic values */ }
+  });
+  ghost.classList.add('is-closing');
+  ghost.querySelector('.fs-modal-panel')?.classList.add('is-closing');
+  ghost.setAttribute('aria-hidden', 'true');
+  ghost.inert = true;
+  host.appendChild(ghost);
+  window.setTimeout(() => ghost.remove(), MODAL_EXIT_MS);
+}
+
 export function Modal({ children, onClose, ariaLabel, title, closeOnBackdrop = true, className = '' }) {
   const backdropRef = useRef(null);
   const onCloseRef = useRef(onClose);
   const closeTimerRef = useRef(null);
+  const exitPlayedRef = useRef(false);
   const [isClosing, setIsClosing] = useState(false);
   onCloseRef.current = onClose;
   const requestClose = () => {
     if (closeTimerRef.current !== null) return;
-    const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const reducedMotion = prefersReducedMotion();
+    exitPlayedRef.current = true;
     setIsClosing(true);
     closeTimerRef.current = window.setTimeout(() => {
       closeTimerRef.current = null;
       onCloseRef.current?.();
-    }, reducedMotion ? 0 : 240);
+    }, reducedMotion ? 0 : MODAL_EXIT_MS);
   };
 
   const dialogChild = isValidElement(children) ? cloneElement(children, {
@@ -113,15 +102,24 @@ export function Modal({ children, onClose, ariaLabel, title, closeOnBackdrop = t
     tabIndex: children.props.tabIndex ?? -1
   }) : children;
 
+  useLayoutEffect(() => {
+    const backdrop = backdropRef.current;
+    const host = backdrop?.parentNode;
+    return () => {
+      if (!exitPlayedRef.current && !prefersReducedMotion()) playExitGhost(backdrop, host);
+    };
+  }, []);
+
   useEffect(() => {
     const previousFocus = document.activeElement;
     const backdrop = backdropRef.current;
     const dialog = backdrop?.querySelector('[role="dialog"], [role="alertdialog"]');
     if (!backdrop || !dialog) return undefined;
+    const unlockScroll = lockPageScroll();
 
     const focusable = () => [...dialog.querySelectorAll(focusableSelector)].filter((element) => element.getClientRects().length > 0);
     const first = focusable()[0];
-    (first || dialog).focus();
+    (first || dialog).focus({ preventScroll: true });
 
     function onKeyDown(event) {
       if (event.key === 'Escape') {
@@ -152,11 +150,12 @@ export function Modal({ children, onClose, ariaLabel, title, closeOnBackdrop = t
     return () => {
       document.removeEventListener('keydown', onKeyDown);
       if (closeTimerRef.current !== null) window.clearTimeout(closeTimerRef.current);
-      if (previousFocus?.isConnected) previousFocus.focus();
+      unlockScroll();
+      if (previousFocus?.isConnected) previousFocus.focus({ preventScroll: true });
     };
   }, []);
 
-  return <div
+  return createPortal(<div
     ref={backdropRef}
     className={`fs-modal-backdrop${isClosing ? ' is-closing' : ''}${className ? ` ${className}` : ''}`}
     onMouseDown={(event) => {
@@ -164,7 +163,7 @@ export function Modal({ children, onClose, ariaLabel, title, closeOnBackdrop = t
     }}
   >
     {dialogChild}
-  </div>;
+  </div>, document.querySelector(PORTAL_ROOTS) || document.body);
 }
 
 export function ConfirmDialog({

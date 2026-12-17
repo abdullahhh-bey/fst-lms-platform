@@ -5,56 +5,6 @@ import { loadAll } from '../data.js';
 import { assignmentStatus, errorText, fmtDate, fmtSize, isoToday, moduleProgress, quizStatus } from '../helpers.js';
 import { Pill, SectionCard } from '../ui.jsx';
 
-function courseSeed(name) {
-  let hash = 2166136261;
-  for (const character of name) hash = Math.imul(hash ^ character.charCodeAt(0), 16777619);
-  return hash >>> 0;
-}
-
-export function CourseCover({ name, className = '' }) {
-  const seed = courseSeed(name);
-  const pattern = seed % 3;
-  const accentX = 540 + (seed % 180);
-  const accentY = 30 + ((seed >>> 8) % 120);
-  const gradientId = `student-course-cover-${seed}`;
-  return <div className={`student-course-cover${className ? ` ${className}` : ''}`} aria-hidden="true">
-    <svg viewBox="0 0 800 180" preserveAspectRatio="xMidYMid slice" focusable="false">
-      <defs>
-        <linearGradient id={gradientId} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="var(--ac)" stopOpacity=".16" />
-          <stop offset="1" stopColor="var(--hi)" />
-        </linearGradient>
-      </defs>
-      <rect width="800" height="180" fill={`url(#${gradientId})`} />
-      {pattern === 0 && <g fill="currentColor">
-        {Array.from({ length: 32 }, (_, index) => <circle
-          key={index}
-          cx={20 + ((index * 97 + seed % 800) % 760)}
-          cy={12 + ((index * 43 + (seed >>> 7) % 180) % 156)}
-          r={index % 5 === 0 ? 2.4 : 1.4}
-          opacity={index % 3 === 0 ? '.42' : '.18'}
-        />)}
-      </g>}
-      {pattern === 1 && <g stroke="currentColor" strokeWidth="1" opacity=".34">
-        {Array.from({ length: 14 }, (_, index) => {
-          const x = (seed % 120) - 100 + index * 72;
-          return <path key={index} d={`M${x} 180L${x + 170} 0`} />;
-        })}
-      </g>}
-      {pattern === 2 && <g fill="none" stroke="currentColor" strokeWidth="1" opacity=".34">
-        {Array.from({ length: 7 }, (_, index) => {
-          const offset = (seed % 60) + index * 18;
-          return <path key={index} d={`M-30 ${offset + 70}C130 ${offset - 30} 220 ${offset + 150} 385 ${offset + 50}S630 ${offset - 45} 850 ${offset + 65}`} />;
-        })}
-      </g>}
-      <path d={`M${accentX - 100} 180L${accentX} ${accentY}L${accentX + 100} 180`} fill="none" stroke="var(--ac)" strokeWidth="2" opacity=".72" />
-      <circle cx={accentX} cy={accentY} r="4" fill="var(--ac)" />
-      <circle cx="760" cy="12" r="95" fill="none" stroke="var(--ac)" strokeWidth="1" opacity=".14" />
-      <circle cx="760" cy="12" r="68" fill="none" stroke="var(--ac)" strokeWidth="1" opacity=".2" />
-    </svg>
-  </div>;
-}
-
 export function Courses({ go }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
@@ -115,24 +65,12 @@ export function Courses({ go }) {
     </div>} />
     {courses.length ? <div className="student-course-grid">
       {courses.map((course) => <button key={course.id} type="button" className="card student-course-card" onClick={() => go('course', { id: course.id })}>
-        <CourseCover name={course.name} />
-        <div className="student-course-top">
-          <Icon name="menu_book" className="student-module-icon i" aria-hidden="true" />
-          <Pill>{course.cat || 'Course'}</Pill>
-        </div>
-        <div className="student-course-title"><h2>{course.name}</h2>{course.progress.total > 0 && course.progress.percent === 100 && <Pill tone="ok" icon="task_alt">Complete</Pill>}</div>
-        <p className="note">{course.modules.length} enrolled module{course.modules.length === 1 ? '' : 's'}</p>
+        <div className="student-course-title"><h2>{course.name}</h2>{course.progress.total > 0 && course.progress.percent === 100 ? <Pill tone="ok">Complete</Pill> : <Pill>{course.cat || 'Course'}</Pill>}</div>
+        <p className="note">{course.modules.length} module{course.modules.length === 1 ? '' : 's'} · {course.instructors.join(', ') || 'No instructor assigned'}</p>
         <ProgressBar value={course.progress.percent} label={course.progress.total ? `${course.progress.done} of ${course.progress.total} tasks done` : 'No tasks yet'} showValue />
-        <div className="student-course-instructors">
-          {course.instructors.length ? <span className="student-course-avatars" aria-hidden="true">
-            {course.instructors.map((instructor) => <Avatar key={instructor} name={instructor} size="small" />)}
-          </span> : <Icon name="person_off" className="i" aria-hidden="true" />}
-          <span><b>Instructor{course.instructors.length === 1 ? '' : 's'}</b> {course.instructors.join(', ') || 'Not assigned'}</span>
-        </div>
         <dl className="student-course-meta">
-          <div><dt><Icon name="category" className="i" aria-hidden="true" />Modules</dt><dd>{course.modules.length}</dd></div>
-          <div><dt><Icon name="event" className="i" aria-hidden="true" />Next class</dt><dd>{course.next ? `${fmtDate(course.next.date)} · ${course.next.time}` : 'None scheduled'}</dd></div>
-          <div><dt><Icon name="play_lesson" className="i" aria-hidden="true" />Classes</dt><dd>{course.classCount} published</dd></div>
+          <div><dt>Next class</dt><dd>{course.next ? `${fmtDate(course.next.date)} · ${course.next.time}` : 'None scheduled'}</dd></div>
+          <div><dt>Classes</dt><dd>{course.classCount} published</dd></div>
         </dl>
       </button>)}
     </div> : <Empty icon="menu_book" title={search ? 'No courses match your search' : 'No courses yet'} description={search ? 'Try a different name, module or teacher.' : 'You are not enrolled in any courses yet. Contact your Admin if you think this is a mistake.'} />}

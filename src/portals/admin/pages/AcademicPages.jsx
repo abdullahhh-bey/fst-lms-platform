@@ -64,28 +64,98 @@ function StudentForm({ student, onClose, onSave }) {
   </form></Modal>;
 }
 
-function StudentProfile({ studentId, onClose }) {
+const money = (amount) => `$${Number(amount || 0).toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
+const statusTone = (status) => status === 'Active' || status === 'Graduated' ? 'ok' : /Pending|Leave/.test(status) ? 'wn' : '';
+
+function StudentProfile({ studentId, onClose, onEdit, go }) {
   const [student, setStudent] = useState(null);
   const [error, setError] = useState('');
+  const titleId = `student-profile-${React.useId()}`;
   useEffect(() => {
     try { setStudent(LMS.adminStudent(studentId)); }
     catch (loadError) { setError(errorText(loadError, 'Could not load this student profile.')); }
   }, [studentId]);
-  return <Modal onClose={onClose}><section className="mb" role="dialog" aria-modal="true" aria-label="Student profile">
-    <h2>{student?.name || 'Student profile'}</h2>
+  const paid = student?.invoices.filter((invoice) => invoice.status === 'Paid').reduce((sum, invoice) => sum + Number(invoice.amount || 0), 0) || 0;
+  const due = student?.invoices.filter((invoice) => invoice.status !== 'Paid').reduce((sum, invoice) => sum + Number(invoice.amount || 0), 0) || 0;
+  const attendanceTone = student ? (student.attendance >= 90 ? 'ok' : student.attendance >= 75 ? 'wn' : 'er') : '';
+  function openModule(event, moduleId) {
+    if (!go) return;
+    event.preventDefault();
+    onClose();
+    go('module', { id: moduleId });
+  }
+  return <Modal onClose={onClose}><section className="mb sp" role="dialog" aria-modal="true" aria-labelledby={titleId}>
+    <header className="sp-hero">
+      <Avatar name={student?.name || 'Student'} size="large" />
+      <div className="sp-identity">
+        <div className="sp-title-row">
+          <h2 id={titleId}>{student?.name || 'Student profile'}</h2>
+          {student && <span className={`pill ${statusTone(student.status)}`}>{student.status}</span>}
+        </div>
+        {student && <p className="sp-meta">
+          <span><Icon name="mail" className="i" aria-hidden="true" />{student.email}</span>
+          <span className="mono"><Icon name="badge" className="i" aria-hidden="true" />{student.id}</span>
+        </p>}
+      </div>
+      <button type="button" className="sp-close" aria-label="Close profile" onClick={onClose}><Icon name="close" className="i" aria-hidden="true" /></button>
+    </header>
+
     {error && <p className="err" role="alert">{error}</p>}
-    {student && <>
-      <p className="note mono">{student.id} · {student.email}</p>
-      <p>{student.track || 'No learning track'} · {student.attendance}% attendance · <span className={`pill ${student.status === 'Active' ? 'ok' : 'wn'}`}>{student.status}</span></p>
-      <div className="sub-h"><h3>ENROLLED MODULES</h3></div>
-      {student.modules.map((module) => <div className="item" key={module.id}><Icon name="menu_book" className="i" /><div className="grow"><a className="lk" href={`?page=module&id=${encodeURIComponent(module.id)}`}><b>{module.name}</b></a><span className="note">{module.path}</span></div></div>)}
-      {!student.modules.length && <p className="note">Not enrolled in any module.</p>}
-      <div className="sub-h mt-5"><h3>INVOICES</h3></div>
-      {student.invoices.map((invoice) => <div className="item" key={invoice.id}><div className="grow"><b>{invoice.title}</b><span className="note mono">{invoice.id} · {invoice.date}</span></div><b>${invoice.amount}</b><span className={`pill ${invoice.status === 'Paid' ? 'ok' : 'wn'}`}>{invoice.status}</span></div>)}
-      {!student.invoices.length && <p className="note">No invoices.</p>}
-      <p className="note">Credential emails are not connected in this demo.</p>
-    </>}
-    <div className="btns justify-end mt-18"><button type="button" onClick={onClose}>Close</button></div>
+    {student && <div className="sp-body">
+      <div className="sp-stats">
+        <div className={`sp-stat is-${attendanceTone}`}>
+          <span className="sp-stat-label"><Icon name="how_to_reg" className="i" aria-hidden="true" />Attendance</span>
+          <b>{student.attendance}%</b>
+          <span className="sp-meter" role="progressbar" aria-label="Attendance" aria-valuemin="0" aria-valuemax="100" aria-valuenow={student.attendance}><i style={{ width: `${Math.min(100, Math.max(0, student.attendance))}%` }} /></span>
+        </div>
+        <div className="sp-stat">
+          <span className="sp-stat-label"><Icon name="menu_book" className="i" aria-hidden="true" />Modules</span>
+          <b>{student.modules.length}</b>
+          <small>{student.modules.length === 1 ? 'Enrolled module' : 'Enrolled modules'}</small>
+        </div>
+        <div className={`sp-stat${due > 0 ? ' is-wn' : ''}`}>
+          <span className="sp-stat-label"><Icon name="payments" className="i" aria-hidden="true" />Outstanding</span>
+          <b>{money(due)}</b>
+          <small>{money(paid)} paid</small>
+        </div>
+      </div>
+
+      <dl className="sp-facts">
+        <div><dt>Learning track</dt><dd>{student.track || 'Not assigned'}</dd></div>
+        <div><dt>Added on</dt><dd className="mono">{student.added || '—'}</dd></div>
+      </dl>
+
+      <section className="sp-section" aria-labelledby={`${titleId}-modules`}>
+        <h3 id={`${titleId}-modules`}>Enrolled modules <span className="sp-count">{student.modules.length}</span></h3>
+        {student.modules.length ? <ul className="sp-list">
+          {student.modules.map((module) => <li key={module.id}>
+            <a className="sp-row" href={`?page=module&id=${encodeURIComponent(module.id)}`} onClick={(event) => openModule(event, module.id)}>
+              <span className="sp-row-icon"><Icon name="menu_book" className="i" aria-hidden="true" /></span>
+              <span className="sp-row-copy"><b>{module.name}</b><small>{module.path}</small></span>
+              <Icon name="chevron_right" className="i sp-row-arrow" aria-hidden="true" />
+            </a>
+          </li>)}
+        </ul> : <p className="sp-empty">Not enrolled in any module yet.</p>}
+      </section>
+
+      <section className="sp-section" aria-labelledby={`${titleId}-invoices`}>
+        <h3 id={`${titleId}-invoices`}>Invoices <span className="sp-count">{student.invoices.length}</span></h3>
+        {student.invoices.length ? <ul className="sp-list">
+          {student.invoices.map((invoice) => <li className="sp-row" key={invoice.id}>
+            <span className="sp-row-icon"><Icon name="receipt_long" className="i" aria-hidden="true" /></span>
+            <span className="sp-row-copy"><b>{invoice.title}</b><small className="mono">{invoice.id} · {invoice.date}</small></span>
+            <span className="sp-amount">{money(invoice.amount)}</span>
+            <span className={`pill ${invoice.status === 'Paid' ? 'ok' : 'wn'}`}>{invoice.status}</span>
+          </li>)}
+        </ul> : <p className="sp-empty">No invoices issued.</p>}
+      </section>
+    </div>}
+
+    <div className="btns sp-foot">
+      <span className="note">Credential emails are not connected in this demo.</span>
+      {student && onEdit && <button type="button" onClick={() => onEdit(student)}><Icon name="edit" className="i" aria-hidden="true" />Edit student</button>}
+      <button type="button" className="p" onClick={onClose}>Done</button>
+    </div>
   </section></Modal>;
 }
 
@@ -186,7 +256,7 @@ function Teachers({ go }) {
   </>;
 }
 
-function Students() {
+function Students({ go }) {
   const [students, setStudents] = useState([]);
   const [batches, setBatches] = useState([]);
   const [search, setSearch] = useState('');
@@ -248,7 +318,8 @@ function Students() {
     </tbody></table></section>
     {creating && <StudentForm onClose={() => setCreating(false)} onSave={saveStudent} />}
     {editing && <StudentForm student={editing} onClose={() => setEditing(null)} onSave={saveStudent} />}
-    {profileId && <StudentProfile studentId={profileId} onClose={() => setProfileId('')} />}
+    {profileId && <StudentProfile studentId={profileId} go={go} onClose={() => setProfileId('')}
+      onEdit={(student) => { setProfileId(''); setEditing(students.find((item) => item.id === student.id) || student); }} />}
     {confirm?.type === 'delete' && <ConfirmAction title="Delete student?" message={`Do you want to delete ${confirm.name}${confirm.modules ? ` and remove them from ${confirm.modules} module(s)` : ''}? Their submissions, quiz attempts, attendance entries, messages, and enrollments will also be deleted. This cannot be undone.`} onClose={() => setConfirm(null)} action={removeStudent} error={error} />}
     {confirm?.type === 'approve' && <ConfirmAction title="Approve student?" message={`Do you want to approve ${confirm.name} and activate their student account?`} confirmLabel="Approve student" onClose={() => setConfirm(null)} action={approveStudent} error={error} />}
   </>;

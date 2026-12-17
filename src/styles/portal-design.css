@@ -376,24 +376,6 @@ section.card:has(> table) {
     padding: 14px 16px;
   }
 
-  :is(.teacher-portal-root, .admin-portal-root) .modal {
-    align-items: end;
-    padding: 8px;
-  }
-
-  :is(.teacher-portal-root, .admin-portal-root) .mb {
-    max-height: min(90dvh, 760px);
-    padding: 16px;
-    border-radius: var(--radius-lg) var(--radius-lg) var(--radius-md) var(--radius-md);
-  }
-
-  :is(.teacher-portal-root, .admin-portal-root) .mb .btns {
-    position: sticky;
-    bottom: -18px;
-    padding: 12px 0 2px;
-    background: var(--card);
-  }
-
   :is(.teacher-portal-root, .admin-portal-root) .top input {
     min-width: 0;
   }
@@ -480,6 +462,15 @@ section.card:has(> table) {
 :is(.teacher-portal-root, .admin-portal-root) td,
 .student-shell td {
   padding-block: 12px;
+}
+
+:is(.teacher-portal-root, .admin-portal-root, .student-shell) td:is(.mono, :has(> .pill:only-child)) {
+  white-space: nowrap;
+}
+
+:is(.teacher-portal-root, .admin-portal-root, .student-shell) td.note {
+  min-width: 14ch;
+  overflow-wrap: anywhere;
 }
 
 :is(.teacher-portal-root, .admin-portal-root) tbody tr,
@@ -877,4 +868,86 @@ section.card:has(> table) {
     align-items: stretch;
     flex-direction: column;
   }
+}
+
+/* ---------- Dialog panels (admin + teacher forms) ---------- */
+:is(.teacher-portal-root, .admin-portal-root) .mb {
+  --mb-pad: 28px;
+  width: 100%;
+  max-height: min(calc(100dvh - 48px), 880px);
+  padding: var(--mb-pad);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+}
+
+:is(.teacher-portal-root, .admin-portal-root) .mb > h2:first-child {
+  position: sticky;
+  top: calc(-1 * var(--mb-pad));
+  z-index: 1;
+  margin: calc(-1 * var(--mb-pad)) calc(-1 * var(--mb-pad)) 20px;
+  background: var(--card);
+  padding: 22px var(--mb-pad) 18px;
+  border-bottom: 1px solid var(--ol);
+  font-size: 19px;
+  font-weight: 650;
+  letter-spacing: -.02em;
+}
+
+:is(.teacher-portal-root, .admin-portal-root) .mb > :is(input, select, textarea, .f, fieldset, div, p) + label {
+  margin-top: 16px;
+}
+
+:is(.teacher-portal-root, .admin-portal-root) .mb label {
+  margin-bottom: 6px;
+  color: var(--tx);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+:is(.teacher-portal-root, .admin-portal-root) .mb > .btns:last-child {
+  position: sticky;
+  bottom: calc(-1 * var(--mb-pad));
+  z-index: 1;
+  margin: 24px calc(-1 * var(--mb-pad)) calc(-1 * var(--mb-pad));
+  padding: 14px var(--mb-pad) calc(14px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--ol);
+  background: color-mix(in srgb, var(--low) 55%, var(--card));
+}
+
+@media (max-width: 600px) {
+  :is(.teacher-portal-root, .admin-portal-root) .mb {
+    --mb-pad: 20px;
+  }
+
+  :is(.teacher-portal-root, .admin-portal-root) .mb > .btns:last-child > button {
+    flex: 1;
+  }
+}
+
+/* ---------- Stable shell: sidebar stays put while the page scrolls ---------- */
+@media (min-width: 821px) {
+  .admin-portal-root .admin-sidebar,
+  .teacher-portal-root .teacher-sidebar,
+  .student-shell .student-sidebar {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    height: 100dvh;
+    align-self: flex-start;
+  }
+
+  .teacher-portal-root .teacher-sidebar,
+  .student-shell .student-sidebar {
+    overflow-x: hidden;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--ol) transparent;
+  }
+}
+
+/* `overflow-x: clip` (unlike auto) keeps the sticky top bar working. */
+.admin-portal-root .admin-main,
+.teacher-portal-root > main {
+  overflow: visible;
+  overflow-x: clip;
 }

@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from './Icon.jsx';
 import { Modal } from './index.jsx';
 
-export default function CommandPalette({ pages = [], items = [], onNavigate, error = '' }) {
+export default function CommandPalette({ pages = [], items = [], onNavigate, error = '', showTrigger = true }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
@@ -28,7 +28,7 @@ export default function CommandPalette({ pages = [], items = [], onNavigate, err
   }, []);
 
   useEffect(() => {
-    if (open) inputRef.current?.focus();
+    if (open) inputRef.current?.focus({ preventScroll: true });
     else {
       setQuery('');
       setActiveIndex(0);
@@ -58,9 +58,9 @@ export default function CommandPalette({ pages = [], items = [], onNavigate, err
   }
 
   return <>
-    <button type="button" className="fs-command-trigger" aria-label="Open command palette" onClick={() => setOpen(true)}>
+    {showTrigger && <button type="button" className="fs-command-trigger" aria-label="Open command palette" onClick={() => setOpen(true)}>
       <Icon name="search" className="i" aria-hidden="true" /><span>Search</span><kbd>Ctrl K</kbd>
-    </button>
+    </button>}
     {open && <Modal className="fs-command-backdrop" onClose={() => setOpen(false)} ariaLabel="Command palette">
       <section className="fs-command-panel" role="dialog" aria-modal="true" aria-label="Command palette">
         <div className="fs-command-search">

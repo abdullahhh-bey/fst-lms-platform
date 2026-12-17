@@ -104,7 +104,7 @@ function StudentApp() {
 
   useEffect(() => {
     document.title = `${pageNames[page] || 'Student'} · FutureSort LMS`;
-    window.scrollTo(0, 0);
+    window.scrollTo({ top: 0, behavior: 'instant' });
   }, [page, itemId]);
 
   function go(next, params = {}) {
@@ -160,7 +160,7 @@ function StudentApp() {
         <header className="student-topbar">
           <strong className="student-top-title">{pageNames[page]}</strong>
           <span className="student-top-spacer" />
-          <CommandPalette pages={commandPages} items={commandItems} onNavigate={go} error={commandError} />
+          <CommandPalette pages={commandPages} items={commandItems} onNavigate={go} error={commandError} showTrigger={page !== 'dashboard'} />
           <PortalMenus name={auth.student.name} email={auth.student.email} notifications={notifications} onNavigate={go}
             profilePage="profile" onTheme={toggleTheme} onSignOut={signOut} />
         </header>
@@ -181,7 +181,6 @@ function StudentApp() {
           {page === 'messages' && <Messages />}
           {page === 'profile' && <Profile student={auth.student} onProfile={(student) => setAuth({ student, error: '' })} />}
         </div>
-        <footer className="student-footer"><b>FutureSort LMS</b><span>Student Portal · Learning workspace</span></footer>
       </main>
       <nav className="student-bottom-nav" aria-label="Student quick navigation">
         {[
