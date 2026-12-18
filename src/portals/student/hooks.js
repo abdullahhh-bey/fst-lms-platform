@@ -38,8 +38,40 @@ export function useCountdown(endAt) {
   return left;
 }
 
+/** Countdown against a server deadline. `serverNow` corrects the browser clock. Announces 5 minutes, 1 minute, and expiry once. */
+export function useServerCountdown(deadline, serverNow) {
+  const offset = useRef(0);
+  const band = useRef('');
+  const [left, setLeft] = useState(null);
+  const [announce, setAnnounce] = useState('');
+  useEffect(() => {
+    if (typeof serverNow === 'number') offset.current = serverNow - Date.now();
+  }, [serverNow]);
+  useEffect(() => {
+    band.current = '';
+    if (!deadline) { setLeft(null); setAnnounce(''); return undefined; }
+    const tick = () => {
+      const seconds = Math.max(0, Math.round((deadline - (Date.now() + offset.current)) / 1000));
+      setLeft(seconds);
+      const next = seconds === 0 ? 'done' : seconds <= 60 ? 'minute' : seconds <= 300 ? 'five' : 'ok';
+      if (next === band.current) return;
+      band.current = next;
+      if (next === 'done') setAnnounce('Time is up. Your quiz is being submitted.');
+      else if (next === 'minute') setAnnounce('1 minute remaining.');
+      else if (next === 'five') setAnnounce('5 minutes remaining.');
+    };
+    tick();
+    const timer = window.setInterval(tick, 1000);
+    return () => window.clearInterval(timer);
+  }, [deadline]);
+  return [left, announce];
+}
+
 export const clock = (seconds) => {
   if (seconds == null) return '';
-  const m = Math.floor(seconds / 60), s = seconds % 60;
-  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  const remain = seconds % 60;
+  const body = `${String(minutes).padStart(2, '0')}:${String(remain).padStart(2, '0')}`;
+  return hours > 0 ? `${hours}:${body}` : body;
 };

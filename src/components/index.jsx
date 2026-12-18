@@ -1,6 +1,7 @@
 import { Icon } from './Icon.jsx';
 import React, { cloneElement, isValidElement, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { Spinner } from './Spinner.jsx';
 import './components.css';
 
 const focusableSelector = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -223,10 +224,11 @@ export function Toast({ message, variant = 'success', duration = 3200, onDismiss
   </div>;
 }
 
-export function Skeleton({ lines = 3, className = '', label = 'Loading' }) {
-  return <div className={`fs-skeleton${className ? ` ${className}` : ''}`} aria-label={label} role="status">
-    <span className="sr-only">{label}</span>
-    {Array.from({ length: Math.max(1, lines) }, (_, index) => <span className="fs-skeleton-line" key={index} />)}
+export { Spinner, PageLoader } from './Spinner.jsx';
+
+export function Skeleton({ className = '', label = 'Loading' }) {
+  return <div className={`fs-loading${className ? ` ${className}` : ''}`}>
+    <Spinner label={label} />
   </div>;
 }
 

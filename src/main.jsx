@@ -9,6 +9,7 @@ import '@fontsource/geist/600.css';
 import '@fontsource/geist/700.css';
 import { initTheme } from './lib/theme.js';
 import Home from './pages/Home.jsx';
+import { PageLoader } from './components/Spinner.jsx';
 import NotFound from './pages/NotFound.jsx';
 
 initTheme();
@@ -23,7 +24,7 @@ const Design = import.meta.env.DEV ? lazy(() => import('./pages/Design.jsx')) : 
 
 createRoot(document.getElementById('root')).render(
   <BrowserRouter>
-    <Suspense fallback={null}>
+    <Suspense fallback={<PageLoader />}>
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/admin/*" element={<AdminApp />} />

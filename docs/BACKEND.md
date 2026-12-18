@@ -49,7 +49,7 @@ Every endpoint first resolves the caller from the session, then resolves the obj
 | `studentMeetings / studentJoinMeeting` | `GET /student/meetings`, `POST /student/meetings/:id/join` | only meetings addressed to the signed-in student |
 | `studentDashboard / studentModules / studentAssignments / studentQuizzes` | `GET /student/dashboard`, `/student/modules`, `/student/assignments`, `/student/quizzes` | enrollment-scoped; only published lessons, assignments, and quizzes |
 | `studentAssignment / studentSubmitAssignment` | `GET /student/assignments/:id`, `POST /student/assignments/:id/submissions` | only the signed-in student's submission; reject edits after grading |
-| `studentQuiz / studentSubmitQuiz` | `GET /student/quizzes/:id`, `POST /student/quizzes/:id/attempts` | omit `correct` and `model`; one attempt per quiz; score objective answers on the server |
+| `studentQuiz / studentStartQuiz / studentSaveAnswer / studentSaveScratch / studentExpireQuiz / studentSubmitQuiz` | `GET /student/quizzes/:id`, `POST .../start`, `PATCH .../answers`, `PUT .../scratch`, `POST .../expire`, `POST .../attempts` | omit `correct`, `model`, and `marking`; one attempt per quiz; start is idempotent; deadline is server-owned; scratch is private and never graded; objective answers are scored once at finalize |
 | `studentAttendance / studentAnnouncements` | `GET /student/attendance`, `/student/announcements` | attendance entries and Admin/teacher announcements scoped to the student's enrollments and batch |
 | `studentInbox / studentConversation / studentSend` | `/student/messages`, `/student/messages/:teacherId` | only teachers of enrolled sections, plus the student's private Admin thread |
 | `teacherStartMeeting / adminStartMeeting / teacherEndMeeting / adminEndMeeting` | `POST /meetings/:id/start`, `/end` | organizer or Admin; record server-side start/end and participant join/leave sessions |
@@ -61,7 +61,7 @@ Module meetings started from the teacher's module workspace associate the select
 
 The demo room does not stream camera/audio and its browser-reported presence is not proof of attendance. For production Zoom support, use Zoom's server-side participant events/webhooks and calculate attendance on the server; do not trust client-reported time.
 
-**Quiz answers:** the correct answers live only on the server. Student quiz reads **omit `correct` and `model`**, and MCQ/multi/true-false are scored at submit time. Short answers stay "Pending review" until the teacher grades them.
+**Quiz answers:** the correct answers live only on the server, including the per-attempt `marking` snapshot. Student quiz reads omit `correct`, `model`, and `marking`. Starting creates one `in_progress` attempt and freezes question order. The deadline is the earlier of the duration and the end of `closes_on`. Objective questions are scored once when the attempt is submitted or expires. A repeated manual submit returns 409. Expiry and a repeated expire finalize the same row once. Blank answers are allowed and score 0. Short answers stay "Pending review" until the teacher grades them. An in-progress attempt is not a grade and cannot be opened by the teacher. Scratchpad notes and drawings are stored separately, capped at 100 KB per question, and are never returned by the teacher attempt or grading endpoints.
 
 ## Schema additions (PostgreSQL). Admin tables already exist per `admin-portal/README.md`
 ```sql
@@ -113,7 +113,11 @@ CREATE TABLE quiz_questions (
 
 CREATE TABLE quiz_attempts (
   id TEXT PRIMARY KEY, quiz_id TEXT NOT NULL REFERENCES quizzes(id) ON DELETE RESTRICT, student_id TEXT NOT NULL REFERENCES students(id),
-  answers JSONB NOT NULL, scores JSONB NOT NULL DEFAULT '{}', submitted_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  status TEXT NOT NULL CHECK (status IN ('in_progress','submitted')),
+  started_at TIMESTAMPTZ, deadline_at TIMESTAMPTZ, submitted_at TIMESTAMPTZ,
+  snapshot JSONB NOT NULL DEFAULT '[]', marking JSONB NOT NULL DEFAULT '[]',
+  answers JSONB NOT NULL DEFAULT '{}', review JSONB NOT NULL DEFAULT '{}', scores JSONB NOT NULL DEFAULT '{}',
+  scratch JSONB NOT NULL DEFAULT '{}', revisions JSONB NOT NULL DEFAULT '{}',
   UNIQUE (quiz_id, student_id));
 
 CREATE TABLE teacher_announcements (

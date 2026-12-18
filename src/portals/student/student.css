@@ -1,4 +1,9 @@
 .student-shell{display:flex;min-height:100vh;background:var(--bg)}
+.student-shell:has(.student-exam-mode) .student-sidebar,
+.student-shell:has(.student-exam-mode) .student-bottom-nav,
+.student-shell:has(.student-exam-mode) .student-topbar{display:none!important}
+.student-shell:has(.student-exam-mode) .student-main{min-height:100vh}
+.student-shell:has(.student-exam-mode) .student-content{max-width:none;padding:0;margin:0}
 .student-sidebar{display:flex;flex:0 0 250px;flex-direction:column;gap:12px;border-right:1px solid var(--ol);padding:18px 12px;background:var(--card);box-shadow:1px 0 0 var(--ol)}
 .student-logo{display:flex;align-items:center;gap:10px;padding:4px 8px 14px}
 .student-logo>b{display:grid;width:40px;height:40px;place-items:center;border-radius:10px;background:var(--pr);color:var(--onpr);font-weight:700}
@@ -83,8 +88,8 @@
 .student-course-row .grow{flex:1;min-width:0}
 .student-course-row .grow b,.student-course-row .grow .note{display:block;overflow-wrap:anywhere}
 .student-course-row>.i:first-child{padding:7px;border-radius:9px;background:var(--hi);color:var(--ac)}
-.student-module-card{display:block;width:100%;margin-bottom:14px;padding:var(--card-padding);text-align:left;color:var(--tx);cursor:pointer;transition:border-color var(--dur-fast) var(--ease)}
-.student-module-card:hover:not(:disabled){border-color:color-mix(in srgb,var(--ac) 35%,var(--ol));background:var(--card)}
+.student-module-card{display:block;width:100%;margin-bottom:14px;padding:var(--card-padding);text-align:left;color:var(--tx);cursor:pointer;transition:border-color var(--dur) var(--ease-soft),box-shadow var(--dur) var(--ease-soft),transform var(--dur) var(--ease-soft)}
+.student-module-card:hover:not(:disabled){border-color:color-mix(in srgb,var(--ac) 30%,var(--ol));box-shadow:var(--shadow-hover);transform:translateY(-2px);background:var(--card)}
 .student-module-card:focus-visible{outline-offset:3px}
 .student-module-list{display:grid;gap:14px}
 .student-module-list .student-module-card{margin-bottom:0}
@@ -146,8 +151,8 @@
 .student-chat-send textarea{flex:1;min-height:72px}
 .student-chat-empty{display:grid;flex:1;place-items:center;padding:24px;color:var(--mut);text-align:center}
 .student-chat-list .student-chat-empty{display:block}
-.student-deadline-row{display:flex;width:100%;align-items:center;gap:12px;border:0;border-bottom:1px solid var(--ol);border-radius:8px;padding:12px 8px;background:transparent;color:var(--tx);text-align:left;font-weight:400}
-.student-deadline-row:hover:not(:disabled){background:var(--low);box-shadow:none}
+.student-deadline-row{display:flex;width:100%;align-items:center;gap:12px;border:0;border-bottom:1px solid var(--ol);border-radius:8px;padding:12px 8px;background:transparent;color:var(--tx);text-align:left;font-weight:400;transition:background-color var(--dur) var(--ease)}
+.student-deadline-row:hover:not(:disabled){background:var(--low);box-shadow:none;transform:none}
 .student-deadline-row:last-child{border-bottom:0}
 .student-deadline-row>.i:first-child{flex:none;padding:7px;border-radius:9px;background:var(--hi);color:var(--ac)}
 .student-deadline-row .grow{flex:1;min-width:0}

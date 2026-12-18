@@ -43,6 +43,7 @@ export const assignmentStatus = (item) => {
 };
 
 export const quizStatus = (item) => {
+  if (item.state === 'In progress') return { label: 'In progress', tone: 'wn' };
   if (item.state === 'Not attempted') return item.status === 'Active' ? { label: 'To do', tone: '' } : { label: item.status === 'Closed' ? 'Missed' : item.status, tone: item.status === 'Closed' ? 'er' : 'wn' };
   if (item.state === 'Pending review') return { label: 'Pending review', tone: 'wn' };
   return { label: 'Completed', tone: 'ok' };
@@ -55,7 +56,7 @@ export function moduleProgress(moduleId, assignments, quizzes) {
   const a = assignments.filter((item) => item.section === moduleId);
   const q = quizzes.filter((item) => item.section === moduleId);
   const total = a.length + q.length;
-  const done = a.filter((item) => item.state !== 'Not submitted').length + q.filter((item) => item.state !== 'Not attempted').length;
+  const done = a.filter((item) => item.state !== 'Not submitted').length + q.filter((item) => item.state !== 'Not attempted' && item.state !== 'In progress').length;
   return { total, done, percent: total ? Math.round((done / total) * 100) : 0 };
 }
 

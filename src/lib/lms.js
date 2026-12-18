@@ -140,7 +140,7 @@ class ApiError extends Error{constructor(status,message){super(message);this.sta
 const fail=(s,m)=>{throw new ApiError(s,m)};
 const bad=f=>{const x=new ApiError(422,'Please fix the highlighted fields.');x.fields=f;throw x};
 const uid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
-const fresh=()=>{D=loadDB();let dirty=false;if(!D.lms||D.lms.v<V){seedLms();dirty=true}if(!D.messages){seedMessages();dirty=true}if(!Array.isArray(D.attendance)){D.attendance=[];dirty=true}if(dirty)save();return D};
+const fresh=()=>{D=loadDB();let dirty=false;if(!D.lms||D.lms.v<V){seedLms();dirty=true}if(!D.messages){seedMessages();dirty=true}if(!Array.isArray(D.attendance)){D.attendance=[];dirty=true}if(normalizeAttempts())dirty=true;if(dirty)save();return D};
 const commit=()=>{try{localStorage.setItem(STORE_KEY,JSON.stringify(D))}catch(e){fail(507,'Browser storage is full. Remove large files and try again.')}};
 
 /* ---------- quiz scoring helpers ---------- */
@@ -148,8 +148,144 @@ const same=(a,b)=>a.length===b.length&&a.every(v=>b.includes(v));
 const autoScore=(x,a)=>x.type==='mcq'?(a===x.correct[0]?x.marks:0):x.type==='multi'?(Array.isArray(a)&&same([...a].sort(),x.correct)?x.marks:0):x.type==='tf'?(a===x.correct?x.marks:0):0;
 const qMax=q=>q.questions.reduce((n,x)=>n+x.marks,0);
 const tot=a=>Object.values(a.scores).reduce((n,v)=>n+v,0);
-const pend=(q,a)=>q.questions.some(x=>x.type==='short'&&!(x.id in a.scores));
-const qState=(q,a)=>!a?'Not attempted':pend(q,a)?'Pending review':'Graded';
+const attemptStatus=a=>!a?'':a.status==='in_progress'?'in_progress':'submitted';
+const paperOf=(quiz,attempt)=>Array.isArray(attempt?.snapshot)&&attempt.snapshot.length?attempt.snapshot:quiz.questions;
+const pend=(q,a)=>!!a&&attemptStatus(a)==='submitted'&&paperOf(q,a).some(x=>x.type==='short'&&!(x.id in (a.scores||{})));
+const qState=(q,a)=>!a?'Not attempted':attemptStatus(a)==='in_progress'?'In progress':pend(q,a)?'Pending review':'Graded';
+const dayEnd=date=>new Date(`${date}T23:59:59`).getTime();
+const SCRATCH_LIMIT=100000;
+function normalizeAttempts(){
+  if(!Array.isArray(D.attempts)){D.attempts=[];return true}
+  let dirty=false;
+  D.attempts.forEach(a=>{
+    if(a.status!=='in_progress'&&a.status!=='submitted'){a.status='submitted';dirty=true}
+    if(a.status==='submitted'&&!a.submittedAt){a.submittedAt=a.at||'';dirty=true}
+    ['answers','scores','review','scratch','revisions'].forEach(key=>{if(!a[key]||typeof a[key]!=='object'||Array.isArray(a[key])){a[key]={};dirty=true}});
+  });
+  return dirty;
+}
+function markingFor(quiz,attempt,questionId){
+  const saved=Array.isArray(attempt?.marking)?attempt.marking.find(item=>item.id===questionId):null;
+  return saved||quiz.questions.find(item=>item.id===questionId)||null;
+}
+function attemptDue(quiz,attempt){
+  if(attemptStatus(attempt)!=='in_progress')return false;
+  if(quiz.status==='Closed')return true;
+  const windowEnd=dayEnd(quiz.closes),stored=Number(attempt.deadline);
+  const end=Number.isFinite(stored)?Math.min(stored,Number.isFinite(windowEnd)?windowEnd:stored):windowEnd;
+  return !Number.isFinite(end)||Date.now()>=end;
+}
+function scorePaper(quiz,attempt){
+  const scores={};
+  paperOf(quiz,attempt).forEach(question=>{
+    if(question.type==='short')return;
+    const mark=markingFor(quiz,attempt,question.id);
+    scores[question.id]=autoScore({type:question.type,marks:question.marks,correct:mark?.correct??null},attempt.answers?.[question.id]);
+  });
+  return scores;
+}
+function finalizeAttempt(quiz,attempt){
+  if(attemptStatus(attempt)!=='in_progress')return false;
+  attempt.scores=scorePaper(quiz,attempt);
+  attempt.status='submitted';
+  attempt.submittedAt=new Date().toISOString();
+  attempt.at=attempt.submittedAt;
+  return true;
+}
+function settleAttempt(quiz,attempt){return attemptDue(quiz,attempt)?finalizeAttempt(quiz,attempt):false}
+function settleQuiz(quiz){let changed=false;attemptsOf(quiz).forEach(attempt=>{if(settleAttempt(quiz,attempt))changed=true});return changed}
+function settleMany(quizzes){let changed=false;quizzes.forEach(quiz=>{if(settleQuiz(quiz))changed=true});if(changed)commit()}
+function snapshotOf(quiz){return quiz.questions.map(question=>({id:question.id,type:question.type,text:question.text,marks:question.marks,options:[...(question.options||[])]}))}
+function markingOf(quiz){return quiz.questions.map(question=>({id:question.id,correct:Array.isArray(question.correct)?[...question.correct]:question.correct,model:question.model||''}))}
+function createAttempt(quiz,studentId){
+  const startedAt=Date.now(),windowEnd=dayEnd(quiz.closes),durationEnd=startedAt+quiz.mins*60000;
+  return{id:uid('at'),quiz:quiz.id,student:studentId,status:'in_progress',startedAt,deadline:Math.min(durationEnd,windowEnd),submittedAt:null,at:'',
+    snapshot:snapshotOf(quiz),marking:markingOf(quiz),answers:{},review:{},scores:{},scratch:{},revisions:{}};
+}
+function parseAnswer(question,raw){
+  const key='q_'+question.id;
+  if(question.type==='mcq'){
+    if(raw==null||raw==='')return{empty:true};
+    if(!Number.isInteger(raw)||raw<0||raw>=question.options.length)return{error:key,message:'Choose one answer'};
+    return{value:raw};
+  }
+  if(question.type==='multi'){
+    if(raw==null||(Array.isArray(raw)&&!raw.length))return{empty:true};
+    if(!Array.isArray(raw)||new Set(raw).size!==raw.length||raw.some(value=>!Number.isInteger(value)||value<0||value>=question.options.length))return{error:key,message:'Choose at least one valid answer'};
+    return{value:[...raw].sort((a,b)=>a-b)};
+  }
+  if(question.type==='tf'){
+    if(raw==null||raw==='')return{empty:true};
+    if(typeof raw!=='boolean')return{error:key,message:'Choose True or False'};
+    return{value:raw};
+  }
+  const response=String(raw??'').trim();
+  if(!response)return{empty:true};
+  if(response.length>4000)return{error:key,message:'Keep your answer under 4000 characters'};
+  return{value:response};
+}
+function collectAnswers(questions,provided){
+  const source=provided&&typeof provided==='object'&&!Array.isArray(provided)?provided:{};
+  const answers={},errors={};
+  questions.forEach(question=>{
+    if(!(question.id in source))return;
+    const parsed=parseAnswer(question,source[question.id]);
+    if(parsed.error)errors[parsed.error]=parsed.message;
+    else if(!parsed.empty)answers[question.id]=parsed.value;
+  });
+  if(Object.keys(errors).length)bad(errors);
+  return answers;
+}
+function collectReview(questions,provided){
+  const source=provided&&typeof provided==='object'&&!Array.isArray(provided)?provided:{};
+  const review={};
+  questions.forEach(question=>{if(source[question.id]===true)review[question.id]=true});
+  return review;
+}
+function readScratch(notes,strokes){
+  const text=String(notes??'');
+  const errors={};
+  if(text.length>20000)errors.notes='Keep notes under 20000 characters';
+  const list=strokes==null?[]:strokes;
+  if(!Array.isArray(list))errors.strokes='Drawing data is invalid';
+  else if(list.length>2000)errors.strokes='This drawing is too large';
+  if(Object.keys(errors).length)bad(errors);
+  const clean=list.map(stroke=>{
+    if(!stroke||typeof stroke!=='object'||Array.isArray(stroke))bad({strokes:'Drawing data is invalid'});
+    const tool=stroke.tool==='eraser'?'eraser':'pen';
+    const color=String(stroke.color||'#1d4ed8').slice(0,9);
+    if(tool==='pen'&&!/^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/.test(color))bad({color:'Choose a pencil color'});
+    if(!Array.isArray(stroke.points)||!stroke.points.length||stroke.points.length>5000)bad({strokes:'Drawing data is invalid'});
+    const points=stroke.points.map(point=>{
+      const x=Number(point?.x),y=Number(point?.y);
+      if(!Number.isFinite(x)||!Number.isFinite(y)||x<0||x>1||y<0||y>1)bad({strokes:'Drawing coordinates must stay between 0 and 1'});
+      return{x:Math.round(x*10000)/10000,y:Math.round(y*10000)/10000};
+    });
+    return{tool,color:tool==='pen'?color:'',points};
+  });
+  if(JSON.stringify({notes:text,strokes:clean}).length>SCRATCH_LIMIT)bad({scratch:'Scratchpad content must stay under 100 KB for each question'});
+  return{notes:text,strokes:clean};
+}
+function cloneScratch(scratch){
+  const copy={};
+  Object.entries(scratch||{}).forEach(([id,page])=>{
+    copy[id]={notes:String(page?.notes||''),strokes:Array.isArray(page?.strokes)?page.strokes.map(stroke=>({tool:stroke.tool,color:stroke.color,points:(stroke.points||[]).map(point=>({x:point.x,y:point.y}))})):[]};
+  });
+  return copy;
+}
+function presentStudentQuiz(student,item){
+  if(settleQuiz(item))commit();
+  const attempt=attemptsOf(item).find(entry=>entry.student===student.id);
+  const submitted=attemptStatus(attempt)==='submitted';
+  const paper=attempt?paperOf(item,attempt):item.questions;
+  const max=paper.reduce((sum,question)=>sum+question.marks,0);
+  return{id:item.id,title:item.title,desc:item.desc||'',section:item.section,sectionName:sName(item.section),status:eff(item),
+    opens:item.opens,closes:item.closes,mins:item.mins,marks:max,serverNow:Date.now(),
+    questions:paper.map(question=>({id:question.id,type:question.type,text:question.text,marks:question.marks,options:[...(question.options||[])]})),
+    attempt:attempt?{id:attempt.id,status:attemptStatus(attempt),startedAt:attempt.startedAt||null,deadline:attempt.deadline||null,at:attempt.at||'',
+      state:qState(item,attempt),score:submitted?tot(attempt):null,max,answers:{...(attempt.answers||{})},review:{...(attempt.review||{})},
+      scores:submitted?{...attempt.scores}:{},scratch:cloneScratch(attempt.scratch)}:null};
+}
 const eff=q=>q.status==='Active'?(q.closes<iso(0)?'Closed':q.opens>iso(0)?'Scheduled':'Active'):q.status;
 
 function seedLms(){
@@ -183,7 +319,7 @@ function seedLms(){
     QZ('qz3','sec1','Functions & OOP','Draft',iso(7),iso(9),25,[Q('q1','mcq','What does self refer to in a method?',2,{options:['The class','The instance','The module','A global'],correct:[1]})]),
     QZ('qz4','sec4','MCP Protocol Basics','Closed',iso(-8),iso(-4),20,[Q('q1','tf','MCP servers can expose tools.',1,{correct:true}),Q('q2','mcq','MCP is mainly used to connect…',1,{options:['Models and tools','Databases only','GPUs','Browsers'],correct:[0]})]),
     QZ('qz5','sec5','Funnel Metrics','Active',iso(0),iso(7),15,[Q('q1','mcq','CTR is…',1,{options:['Clicks / impressions','Sales / clicks','Reach / spend','Spend / sales'],correct:[0]}),Q('q2','tf','CAC means customer acquisition cost.',1,{correct:true})])];
-  const T=(qid,st,answers,short={})=>{const q=D.quizzes.find(x=>x.id===qid),scores={};q.questions.forEach(x=>{if(x.type!=='short')scores[x.id]=autoScore(x,answers[x.id]);else if(short[x.id]!==undefined)scores[x.id]=short[x.id]});return{id:uid('at'),quiz:qid,student:st,answers,scores,at:iso(-1)+'T10:00'}};
+  const T=(qid,st,answers,short={})=>{const q=D.quizzes.find(x=>x.id===qid),scores={};q.questions.forEach(x=>{if(x.type!=='short')scores[x.id]=autoScore(x,answers[x.id]);else if(short[x.id]!==undefined)scores[x.id]=short[x.id]});const at=iso(-1)+'T10:00';return{id:uid('at'),quiz:qid,student:st,answers,scores,at,status:'submitted',submittedAt:at,review:{},scratch:{},revisions:{}}};
   D.attempts=[T('qz1','FS-2025-842',{q1:1,q2:[0,2,3],q3:false,q4:'Lists can change after creation; tuples cannot.'}),T('qz1','FS-2025-844',{q1:1,q2:[0,2],q3:true,q4:'Lists use square brackets and tuples use round ones.'},{q4:2}),
     T('qz2','FS-2025-842',{q1:1,q2:false}),T('qz2','FS-2025-845',{q1:0,q2:true}),T('qz4','FS-2025-849',{q1:true,q2:0}),T('qz4','FS-2025-852',{q1:true,q2:1})];
   D.tann=keepT||[{id:'ta1',teacher:'t1',section:'sec1',subj:'Lab 2 dataset updated',msg:'The CSV for Lab 2 now includes the missing region column. Re-download it before you start.',t:Date.now()-5*36e5},
@@ -254,6 +390,7 @@ function dashboard(){
   const upcomingAssignments=asg.filter(a=>a.due>=today).sort((a,b)=>a.due.localeCompare(b.due))
     .map(a=>({id:a.id,title:a.title,section:a.section,sectionName:sName(a.section),due:a.due,submitted:subsOf(a).length,enrolled:enrolled(a.section).length}));
   const myQ=D.quizzes.filter(q=>ids.has(q.section));
+  settleMany(myQ);
   const live=myQ.filter(q=>q.status==='Active'&&q.opens<=today&&q.closes>=today).sort((a,b)=>a.closes.localeCompare(b.closes))
     .map(q=>({id:q.id,title:q.title,section:q.section,sectionName:sName(q.section),closes:q.closes,mins:q.mins,qn:q.questions.length}));
   const deadlines=[...upcomingAssignments.filter(a=>a.due<=end).map(a=>({kind:'assignment',id:a.id,title:a.title,sectionName:a.sectionName,date:a.due})),
@@ -273,8 +410,10 @@ function section(id){
     materials:D.materials.filter(m=>m.lesson===l.id).map(m=>({id:m.id,type:m.type,title:m.title,url:m.url,text:m.text,file:m.file?{name:m.file.name,size:m.file.size,data:m.file.data}:null})),
     assignments:D.assignments.filter(a=>a.lesson===l.id).sort((a,b)=>a.due.localeCompare(b.due)).map(a=>({id:a.id,title:a.title,opens:a.opens,due:a.due,dueTime:a.dueTime,pts:a.pts,status:a.status,type:a.type,
       submitted:subsOf(a).length,toGrade:subsOf(a).filter(x=>x.status==='Submitted').length}))}));
+  const sectionQuizzes=D.quizzes.filter(q=>q.section===s.id);
+  settleMany(sectionQuizzes);
   return{id:s.id,name:s.name,desc:s.desc||'',cap:s.cap||0,course:{id:c?.id,name:c?.name,cat:c?.cat},batch:{num:b?.num,name:b?.name||'',status:b?.status||''},enrolled:n,lessons,
-    quizzes:D.quizzes.filter(q=>q.section===s.id).map(q=>({id:q.id,title:q.title,status:eff(q),opens:q.opens,closes:q.closes,mins:q.mins,questions:q.questions.length,marks:qMax(q),attempts:attemptsOf(q).length,pending:attemptsOf(q).filter(a=>pend(q,a)).length})),
+    quizzes:sectionQuizzes.map(q=>({id:q.id,title:q.title,status:eff(q),opens:q.opens,closes:q.closes,mins:q.mins,questions:q.questions.length,marks:qMax(q),attempts:attemptsOf(q).length,pending:attemptsOf(q).filter(a=>pend(q,a)).length})),
     students:enrolled(s.id).map(x=>({id:x.id,name:x.name,email:x.email,status:x.status})),
     announcements:D.tann.filter(a=>a.teacher===t.id&&a.section===s.id).sort((a,b)=>b.t-a.t).map(a=>({id:a.id,subj:a.subj,msg:a.msg,t:a.t}))};
 }
@@ -381,13 +520,17 @@ function setQuizStatus(id,status){
   else if(status==='Draft'){if(attemptsOf(q).length)fail(409,'Students have already attempted this quiz, so it cannot go back to draft.')}
   else if(status==='Closed'){if(q.status!=='Active')fail(409,'Only a published quiz can be closed.')}
   else bad({status:'Invalid status'});
-  q.status=status;commit();
+  q.status=status;
+  if(status==='Closed')attemptsOf(q).forEach(attempt=>finalizeAttempt(q,attempt));
+  commit();
 }
 function quiz(id){
-  const t=me(),q=ownQuiz(t,id),s=D.sections.find(x=>x.id===q.section),{c,b}=ctx(s),att=attemptsOf(q),max=qMax(q);
-  const rows=enrolled(q.section).map(st=>{const a=att.find(x=>x.student===st.id);return{student:{id:st.id,name:st.name,email:st.email},state:qState(q,a),score:a?tot(a):null,at:a?.at||''}});
+  const t=me(),q=ownQuiz(t,id);
+  if(settleQuiz(q))commit();
+  const s=D.sections.find(x=>x.id===q.section),{c,b}=ctx(s),att=attemptsOf(q),max=qMax(q);
+  const rows=enrolled(q.section).map(st=>{const a=att.find(x=>x.student===st.id);const submitted=attemptStatus(a)==='submitted';return{student:{id:st.id,name:st.name,email:st.email},state:qState(q,a),score:submitted?tot(a):null,at:submitted?(a?.at||''):''}});
   return{id:q.id,title:q.title,desc:q.desc,mins:q.mins,opens:q.opens,closes:q.closes,stored:q.status,status:eff(q),section:{id:s.id,name:s.name},course:c?.name,batch:b?.num,
-    questions:q.questions.map(x=>({...x})),marks:max,attempts:att.length,rows,locked:att.length>0};
+    questions:q.questions.map(x=>({...x})),marks:max,attempts:att.filter(a=>attemptStatus(a)==='submitted').length,inProgress:att.filter(a=>attemptStatus(a)==='in_progress').length,rows,locked:att.length>0};
 }
 function readQuestion(i){
   const e={},type=['mcq','multi','tf','short'].includes(i.type)?i.type:null;if(!type)bad({type:'Choose a question type'});
@@ -416,14 +559,22 @@ function deleteQuestion(quizId,qid){
 }
 function attempt(quizId,studentId){
   const t=me(),q=ownQuiz(t,quizId);if(!isEnrolled(q.section,String(studentId)))fail(404,'Student not found.');
-  const a=attemptsOf(q).find(x=>x.student===studentId);if(!a)fail(404,'Attempt not found.');const st=D.students.find(x=>x.id===studentId);
-  return{student:{id:st.id,name:st.name},at:a.at,total:tot(a),max:qMax(q),questions:q.questions.map(x=>({id:x.id,type:x.type,text:x.text,marks:x.marks,options:x.options,correct:x.correct,model:x.model,answer:a.answers[x.id]??null,
-    score:x.id in a.scores?a.scores[x.id]:null,manual:x.type==='short'}))};
+  if(settleQuiz(q))commit();
+  const a=attemptsOf(q).find(x=>x.student===studentId);if(!a)fail(404,'Attempt not found.');
+  if(attemptStatus(a)!=='submitted')fail(409,'This attempt is still in progress.');
+  const st=D.students.find(x=>x.id===studentId),paper=paperOf(q,a);
+  return{student:{id:st.id,name:st.name},at:a.at,total:tot(a),max:paper.reduce((sum,question)=>sum+question.marks,0),questions:paper.map(x=>{
+    const mark=markingFor(q,a,x.id);
+    return{id:x.id,type:x.type,text:x.text,marks:x.marks,options:x.options,correct:mark?.correct??null,model:mark?.model||'',answer:a.answers[x.id]??null,
+      score:x.id in a.scores?a.scores[x.id]:null,manual:x.type==='short'};
+  })};
 }
 function gradeAnswer(i){
   const t=me(),q=ownQuiz(t,String(i?.quiz||''));if(!isEnrolled(q.section,String(i.student||'')))fail(404,'Student not found.');
+  if(settleQuiz(q))commit();
   const a=attemptsOf(q).find(x=>x.student===i.student);if(!a)fail(404,'Attempt not found.');
-  const x=q.questions.find(y=>y.id===i.question);if(!x)fail(404,'Question not found.');if(x.type!=='short')fail(409,'This question is graded automatically.');
+  if(attemptStatus(a)!=='submitted')fail(409,'This attempt is still in progress.');
+  const x=paperOf(q,a).find(y=>y.id===i.question);if(!x)fail(404,'Question not found.');if(x.type!=='short')fail(409,'This question is graded automatically.');
   const n=Number(i.score);if(String(i.score??'').trim()===''||!isFinite(n)||n<0||n>x.marks)bad({['s_'+x.id]:'Enter a number from 0 to '+x.marks});
   a.scores[x.id]=n;commit();
 }
@@ -443,8 +594,9 @@ function myAssignments(){
     submitted:subsOf(a).length,enrolled:enrolled(a.section).length,toGrade:subsOf(a).filter(x=>x.status==='Submitted').length}));
 }
 function myQuizzes(){
-  const t=me(),ids=new Set(mySections(t).map(s=>s.id));
-  return D.quizzes.filter(q=>ids.has(q.section)).map(q=>({id:q.id,title:q.title,sectionName:sName(q.section),status:eff(q),opens:q.opens,closes:q.closes,mins:q.mins,questions:q.questions.length,marks:qMax(q),attempts:attemptsOf(q).length,pending:attemptsOf(q).filter(a=>pend(q,a)).length}));
+  const t=me(),ids=new Set(mySections(t).map(s=>s.id)),quizzes=D.quizzes.filter(q=>ids.has(q.section));
+  settleMany(quizzes);
+  return quizzes.map(q=>({id:q.id,title:q.title,sectionName:sName(q.section),status:eff(q),opens:q.opens,closes:q.closes,mins:q.mins,questions:q.questions.length,marks:qMax(q),attempts:attemptsOf(q).length,pending:attemptsOf(q).filter(a=>pend(q,a)).length}));
 }
 function myAnnouncements(){
   const t=me(),secs=mySections(t),ids=new Set(secs.map(s=>s.id));
@@ -1345,51 +1497,98 @@ function studentSubmitAssignment(i){
   else D.submissions.push({id:uid('sb'),...submitted});
   commit();return studentAssignment(item.id);
 }
+function studentVisibleQuiz(student,id){
+  const item=D.quizzes.find(entry=>entry.id===String(id||''));
+  if(!item||item.status==='Draft'||!isEnrolled(item.section,student.id))fail(404,'Quiz not found.');
+  return item;
+}
+function activeAttempt(student,item){
+  const attempt=attemptsOf(item).find(entry=>entry.student===student.id);
+  if(!attempt)fail(409,'Start the quiz before saving answers.');
+  if(settleAttempt(item,attempt)){commit();fail(409,'Time is up. Your quiz has been submitted.');}
+  if(attemptStatus(attempt)!=='in_progress')fail(409,'This quiz has already been submitted.');
+  return attempt;
+}
 function studentQuizzes(){
   const st=meS(),ids=new Set(D.enrollments.filter(item=>item.student===st.id).map(item=>item.section));
-  return D.quizzes.filter(item=>ids.has(item.section)&&item.status!=='Draft').map(item=>{
+  const visible=D.quizzes.filter(item=>ids.has(item.section)&&item.status!=='Draft');
+  settleMany(visible);
+  return visible.map(item=>{
     const attempt=attemptsOf(item).find(entry=>entry.student===st.id);
+    const submitted=attemptStatus(attempt)==='submitted';
     return{id:item.id,title:item.title,desc:item.desc||'',section:item.section,sectionName:sName(item.section),status:eff(item),
       opens:item.opens,closes:item.closes,mins:item.mins,questions:item.questions.length,marks:qMax(item),
-      state:attempt?qState(item,attempt):'Not attempted',score:attempt?tot(attempt):null,at:attempt?.at||''};
+      state:attempt?qState(item,attempt):'Not attempted',score:submitted?tot(attempt):null,at:submitted?(attempt.at||''):''};
   }).sort((a,b)=>a.closes.localeCompare(b.closes));
 }
-function studentQuiz(id){
-  const st=meS(),item=D.quizzes.find(entry=>entry.id===String(id));
-  if(!item||item.status==='Draft'||!isEnrolled(item.section,st.id))fail(404,'Quiz not found.');
+function studentQuiz(id){const st=meS();return presentStudentQuiz(st,studentVisibleQuiz(st,id))}
+function studentStartQuiz(id){
+  const st=meS(),item=studentVisibleQuiz(st,id);
+  if(settleQuiz(item))commit();
+  const existing=attemptsOf(item).find(entry=>entry.student===st.id);
+  if(existing&&attemptStatus(existing)==='in_progress')return presentStudentQuiz(st,item);
+  if(existing)fail(409,'You have already submitted this quiz.');
+  if(eff(item)!=='Active')fail(409,'This quiz is not currently open.');
+  if(!item.questions.length)fail(409,'This quiz has no questions.');
+  const attempt=createAttempt(item,st.id);
+  if(!(attempt.deadline>attempt.startedAt))fail(409,'This quiz is not currently open.');
+  D.attempts.push(attempt);commit();return presentStudentQuiz(st,item);
+}
+function studentSaveAnswer(i){
+  const st=meS(),item=studentVisibleQuiz(st,i?.quiz),attempt=activeAttempt(st,item);
+  const questionId=String(i?.question||''),question=paperOf(item,attempt).find(entry=>entry.id===questionId);
+  if(!question)fail(404,'Question not found.');
+  const revision=Number(i?.revision),stored=attempt.revisions[questionId]||0;
+  if(Number.isInteger(revision)&&revision<stored)return presentStudentQuiz(st,item);
+  const parsed=parseAnswer(question,i?.answer);
+  if(parsed.error)bad({[parsed.error]:parsed.message});
+  if(parsed.empty)delete attempt.answers[questionId];
+  else attempt.answers[questionId]=parsed.value;
+  if(i?.review===true)attempt.review[questionId]=true;
+  else if(i?.review===false)delete attempt.review[questionId];
+  if(Number.isInteger(revision))attempt.revisions[questionId]=revision;
+  commit();return presentStudentQuiz(st,item);
+}
+function studentSaveScratch(i){
+  const st=meS(),item=studentVisibleQuiz(st,i?.quiz),attempt=activeAttempt(st,item);
+  const questionId=String(i?.question||'');
+  if(!paperOf(item,attempt).some(entry=>entry.id===questionId))fail(404,'Question not found.');
+  const revKey='scratch:'+questionId,revision=Number(i?.revision),stored=attempt.revisions[revKey]||0;
+  if(Number.isInteger(revision)&&revision<stored)return presentStudentQuiz(st,item);
+  attempt.scratch[questionId]=readScratch(i?.notes,i?.strokes);
+  if(Number.isInteger(revision))attempt.revisions[revKey]=revision;
+  commit();return presentStudentQuiz(st,item);
+}
+function studentExpireQuiz(id){
+  const st=meS(),item=studentVisibleQuiz(st,id);
   const attempt=attemptsOf(item).find(entry=>entry.student===st.id);
-  return{id:item.id,title:item.title,desc:item.desc||'',section:item.section,sectionName:sName(item.section),status:eff(item),
-    opens:item.opens,closes:item.closes,mins:item.mins,marks:qMax(item),
-    questions:item.questions.map(question=>({id:question.id,type:question.type,text:question.text,marks:question.marks,options:[...question.options]})),
-    attempt:attempt?{at:attempt.at,state:qState(item,attempt),score:tot(attempt),max:qMax(item),answers:{...attempt.answers},scores:{...attempt.scores}}:null};
+  if(!attempt)fail(409,'Start the quiz before it can be submitted.');
+  if(attemptStatus(attempt)==='in_progress'&&attemptDue(item,attempt)){finalizeAttempt(item,attempt);commit()}
+  return presentStudentQuiz(st,item);
 }
 function studentSubmitQuiz(i){
-  const st=meS(),item=D.quizzes.find(entry=>entry.id===String(i?.quiz||''));
-  if(!item||item.status==='Draft'||!isEnrolled(item.section,st.id))fail(404,'Quiz not found.');
-  if(eff(item)!=='Active')fail(409,'This quiz is not currently open.');
-  if(attemptsOf(item).some(entry=>entry.student===st.id))fail(409,'You have already submitted this quiz.');
-  const provided=i?.answers&&typeof i.answers==='object'&&!Array.isArray(i.answers)?i.answers:{},answers={},errors={},scores={};
-  item.questions.forEach(question=>{
-    const answer=provided[question.id],key='q_'+question.id;
-    if(question.type==='mcq'){
-      if(!Number.isInteger(answer)||answer<0||answer>=question.options.length)errors[key]='Choose one answer';
-      else{answers[question.id]=answer;scores[question.id]=autoScore(question,answer)}
-    }else if(question.type==='multi'){
-      if(!Array.isArray(answer)||!answer.length||new Set(answer).size!==answer.length||answer.some(value=>!Number.isInteger(value)||value<0||value>=question.options.length))errors[key]='Choose at least one valid answer';
-      else{answers[question.id]=[...answer];scores[question.id]=autoScore(question,answer)}
-    }else if(question.type==='tf'){
-      if(typeof answer!=='boolean')errors[key]='Choose True or False';
-      else{answers[question.id]=answer;scores[question.id]=autoScore(question,answer)}
-    }else{
-      const response=String(answer??'').trim();
-      if(!response)errors[key]='Enter your answer';
-      else if(response.length>4000)errors[key]='Keep your answer under 4000 characters';
-      else answers[question.id]=response;
-    }
-  });
-  if(Object.keys(errors).length)bad(errors);
-  const attempt={id:uid('at'),quiz:item.id,student:st.id,answers:{...answers},scores,at:new Date().toISOString()};
-  D.attempts.push(attempt);commit();return studentQuiz(item.id);
+  const st=meS(),item=studentVisibleQuiz(st,i?.quiz);
+  let attempt=attemptsOf(item).find(entry=>entry.student===st.id);
+  if(attempt&&attemptStatus(attempt)==='submitted')fail(409,'You have already submitted this quiz.');
+  if(attempt&&settleAttempt(item,attempt)){commit();return presentStudentQuiz(st,item)}
+  const paper=attempt?paperOf(item,attempt):item.questions;
+  const hasAnswers=i?.answers&&typeof i.answers==='object'&&!Array.isArray(i.answers);
+  const nextAnswers=hasAnswers?collectAnswers(paper,i.answers):null;
+  const nextReview=i?.review&&typeof i.review==='object'&&!Array.isArray(i.review)?collectReview(paper,i.review):null;
+  if(!attempt){
+    if(eff(item)!=='Active')fail(409,'This quiz is not currently open.');
+    if(!item.questions.length)fail(409,'This quiz has no questions.');
+    attempt=createAttempt(item,st.id);
+    if(nextAnswers)attempt.answers=nextAnswers;
+    if(nextReview)attempt.review=nextReview;
+    D.attempts.push(attempt);
+  }else if(attemptDue(item,attempt)){
+    finalizeAttempt(item,attempt);commit();return presentStudentQuiz(st,item);
+  }else{
+    if(nextAnswers)attempt.answers=nextAnswers;
+    if(nextReview)attempt.review=nextReview;
+  }
+  finalizeAttempt(item,attempt);commit();return presentStudentQuiz(st,item);
 }
 function studentUpdateProfile(i){const st=meS(),name=String(i?.name??'').trim();if(name.length<2||name.length>80)bad({name:'Enter your name (2 to 80 characters)'});st.name=name;commit();return{id:st.id,name:st.name,email:st.email};}
 function studentChangePassword(i){const st=meS(),cur=String(i?.current??''),next=String(i?.next??''),errors={};if(cur!==(st.pw||DEMO_PW_S))errors.current='Your current password is not correct';if(next.length<8)errors.next='Use at least 8 characters';else if(next===cur)errors.next='Choose a password different from your current one';if(Object.keys(errors).length)bad(errors);st.pw=next;commit();return{ok:true};}
@@ -1417,7 +1616,7 @@ function studentDashboard(){
   const st=meS(),modules=studentModules(),assignments=studentAssignments(),quizzes=studentQuizzes(),meetings=studentMeetings(),announcements=studentAnnouncements(),inbox=studentInbox();
   const today=iso(0),end=iso(14),deadlines=[
     ...assignments.filter(item=>item.state==='Not submitted'&&item.due>=today&&item.due<=end).map(item=>({id:item.id,title:item.title,type:'assignment',sectionName:item.sectionName,date:item.due})),
-    ...quizzes.filter(item=>item.state==='Not attempted'&&item.status==='Active'&&item.closes>=today&&item.closes<=end).map(item=>({id:item.id,title:item.title,type:'quiz',sectionName:item.sectionName,date:item.closes}))
+    ...quizzes.filter(item=>(item.state==='Not attempted'||item.state==='In progress')&&item.status==='Active'&&item.closes>=today&&item.closes<=end).map(item=>({id:item.id,title:item.title,type:'quiz',sectionName:item.sectionName,date:item.closes}))
   ].sort((a,b)=>a.date.localeCompare(b.date));
   return{student:{id:st.id,name:st.name,email:st.email},modules:modules.length,assignments:assignments.length,
     pendingAssignments:assignments.filter(item=>item.state==='Not submitted'||item.state==='Late').length,
@@ -1501,7 +1700,7 @@ function postAnnouncement(i){
   const a={id:uid('ta'),teacher:t.id,section:s.id,subj,msg,t:Date.now()};D.tann.unshift(a);commit();return a;
 }
 return{ApiError,adminAdvancedSettings,adminSetFormField,adminAddFormField,adminRemoveFormField,adminInviteAdmin,adminSetAdminRole,adminRemoveAdmin,adminRevealApiKey,adminRegenerateApiKey,adminSetWebhook,adminResetSettings,login,logout,session,me,dashboard,section,createLesson,updateLesson,moveLesson,deleteLesson,addMaterial,deleteMaterial,createAssignment,updateAssignment,deleteAssignment,assignment,gradeSubmission,
-  createQuiz,updateQuiz,deleteQuiz,setQuizStatus,quiz,saveQuestion,deleteQuestion,attempt,gradeAnswer,postAnnouncement,classes,myAssignments,myQuizzes,myAnnouncements,meetings,createMeeting,createModuleMeeting,teacherStartMeeting,teacherMeetingRoom,teacherRequestMeetingJoin,teacherJoinMeeting,teacherEndMeeting,studentMeetings,studentJoinMeeting,studentMeetingRoom,meetingLeave,adminMeetings,adminMeetingOptions,adminDashboard,adminBatches,adminBatch,adminCourse,adminCreateBatch,adminUpdateBatch,adminDeleteBatch,adminCreateCourse,adminUpdateCourse,adminDeleteCourse,adminStudents,adminStudent,adminCreateStudent,adminUpdateStudent,adminApproveStudent,adminDeleteStudent,adminTeachers,adminCreateTeacher,adminUpdateTeacher,adminSetTeacherActive,adminModules,adminModule,adminCreateModule,adminUpdateModule,adminAssignModuleTeacher,adminEnrollModule,adminUnenrollModule,adminDeleteModule,adminSessions,adminScheduleSession,adminDeleteSession,adminAnnouncements,adminCreateAnnouncement,adminDemos,adminSetDemoStatus,adminDemoSessions,adminCreateDemoSession,adminCancelDemoSession,adminConvertDemo,adminInvoices,adminCreateInvoice,adminSetInvoiceStatus,adminSettings,adminUpdateSetting,adminActivityLog,adminCreateMeeting,adminStartMeeting,adminMeetingRoom,adminJoinMeeting,adminLeaveMeeting,adminInviteTeacher,adminAdmitTeacher,adminEndMeeting,adminCancelMeeting,adminMeetingHistory,attendance,attendanceHistory,saveAttendance,conversations,conversation,sendMessage,unreadQueries,teacherAdminInbox,teacherAdminConversation,sendAdminMessage,adminConversations,adminConversation,adminSendMessage,adminUnreadMessages,adminStudentConversations,adminStudentConversation,adminSendStudentMessage,adminUnreadStudentMessages,studentLogin,studentInbox,studentConversation,studentSend,studentModules,studentAssignments,studentAssignment,studentSubmitAssignment,studentQuizzes,studentQuiz,studentSubmitQuiz,studentAnnouncements,studentAttendance,studentDashboard,studentUpdateProfile,studentChangePassword,demoTeachers:()=>{fresh();return D.teachers.filter(t=>t.on).map(pub)},demoStudents:()=>{fresh();return D.students.filter(s=>s.status==='Active').map(s=>({id:s.id,name:s.name,email:s.email}))},storeKey:()=>STORE_KEY};
+  createQuiz,updateQuiz,deleteQuiz,setQuizStatus,quiz,saveQuestion,deleteQuestion,attempt,gradeAnswer,postAnnouncement,classes,myAssignments,myQuizzes,myAnnouncements,meetings,createMeeting,createModuleMeeting,teacherStartMeeting,teacherMeetingRoom,teacherRequestMeetingJoin,teacherJoinMeeting,teacherEndMeeting,studentMeetings,studentJoinMeeting,studentMeetingRoom,meetingLeave,adminMeetings,adminMeetingOptions,adminDashboard,adminBatches,adminBatch,adminCourse,adminCreateBatch,adminUpdateBatch,adminDeleteBatch,adminCreateCourse,adminUpdateCourse,adminDeleteCourse,adminStudents,adminStudent,adminCreateStudent,adminUpdateStudent,adminApproveStudent,adminDeleteStudent,adminTeachers,adminCreateTeacher,adminUpdateTeacher,adminSetTeacherActive,adminModules,adminModule,adminCreateModule,adminUpdateModule,adminAssignModuleTeacher,adminEnrollModule,adminUnenrollModule,adminDeleteModule,adminSessions,adminScheduleSession,adminDeleteSession,adminAnnouncements,adminCreateAnnouncement,adminDemos,adminSetDemoStatus,adminDemoSessions,adminCreateDemoSession,adminCancelDemoSession,adminConvertDemo,adminInvoices,adminCreateInvoice,adminSetInvoiceStatus,adminSettings,adminUpdateSetting,adminActivityLog,adminCreateMeeting,adminStartMeeting,adminMeetingRoom,adminJoinMeeting,adminLeaveMeeting,adminInviteTeacher,adminAdmitTeacher,adminEndMeeting,adminCancelMeeting,adminMeetingHistory,attendance,attendanceHistory,saveAttendance,conversations,conversation,sendMessage,unreadQueries,teacherAdminInbox,teacherAdminConversation,sendAdminMessage,adminConversations,adminConversation,adminSendMessage,adminUnreadMessages,adminStudentConversations,adminStudentConversation,adminSendStudentMessage,adminUnreadStudentMessages,studentLogin,studentInbox,studentConversation,studentSend,studentModules,studentAssignments,studentAssignment,studentSubmitAssignment,studentQuizzes,studentQuiz,studentStartQuiz,studentSaveAnswer,studentSaveScratch,studentExpireQuiz,studentSubmitQuiz,studentAnnouncements,studentAttendance,studentDashboard,studentUpdateProfile,studentChangePassword,demoTeachers:()=>{fresh();return D.teachers.filter(t=>t.on).map(pub)},demoStudents:()=>{fresh();return D.students.filter(s=>s.status==='Active').map(s=>({id:s.id,name:s.name,email:s.email}))},storeKey:()=>STORE_KEY};
 })();
 
 

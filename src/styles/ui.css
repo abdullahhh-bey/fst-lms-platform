@@ -67,9 +67,11 @@ button,
   justify-content: center;
   gap: 6px;
   transition:
-    background-color var(--dur-fast) var(--ease),
-    border-color var(--dur-fast) var(--ease),
-    color var(--dur-fast) var(--ease);
+    background-color var(--dur) var(--ease),
+    border-color var(--dur) var(--ease),
+    color var(--dur) var(--ease),
+    box-shadow var(--dur) var(--ease),
+    transform var(--dur-fast) var(--ease);
 }
 
 button:hover:not(:disabled),
@@ -88,6 +90,19 @@ button.p:hover:not(:disabled),
 .btn.p:hover {
   border-color: var(--pr);
   background: color-mix(in srgb, var(--pr) 88%, #000);
+  box-shadow: 0 6px 16px -8px color-mix(in srgb, var(--pr) 55%, transparent);
+}
+
+@media (hover: hover) {
+  button:hover:not(:disabled):not(.l):not(.card),
+  .btn:hover:not(.l) {
+    transform: translateY(-1px);
+  }
+
+  button:active:not(:disabled):not(.l):not(.card),
+  .btn:active:not(.l) {
+    transform: translateY(0);
+  }
 }
 
 button.d,
@@ -132,10 +147,10 @@ button[aria-busy=true] {
 button[aria-busy=true]::after {
   width: 14px;
   height: 14px;
-  border: 2px solid currentColor;
-  border-right-color: transparent;
+  border: 2px solid color-mix(in srgb, currentColor 28%, transparent);
+  border-top-color: currentColor;
   border-radius: 50%;
-  animation: ui-spin .7s linear infinite;
+  animation: ui-spin .75s linear infinite;
   content: "";
 }
 
@@ -274,15 +289,77 @@ label {
 
 .card {
   padding: var(--card-padding);
-  transition: border-color var(--dur-fast) var(--ease);
+  transition:
+    border-color var(--dur) var(--ease-soft),
+    box-shadow var(--dur) var(--ease-soft);
 }
 
 .tbl {
   padding: 0;
 }
 
+/* Entrance uses `translate` so hover can still use `transform` without blinking. */
+.grid > .card,
+.two > .card,
+.k5 > .card,
+.wrap > .card,
+.wrap > .panel,
+.wrap > .tbl,
+.student-content > .card,
+.student-content > .student-section,
+.student-content > .student-hero,
+.student-course-grid > .card {
+  animation: ui-enter var(--dur-enter) var(--ease-out) backwards;
+}
+
+.grid > .card:nth-child(2),
+.two > .card:nth-child(2),
+.k5 > .card:nth-child(2),
+.wrap > .card:nth-child(2),
+.wrap > .panel:nth-child(2),
+.student-content > .card:nth-child(2),
+.student-content > .student-section:nth-child(2),
+.student-course-grid > .card:nth-child(2) { animation-delay: 45ms; }
+
+.grid > .card:nth-child(3),
+.two > .card:nth-child(3),
+.k5 > .card:nth-child(3),
+.wrap > .card:nth-child(3),
+.student-content > .card:nth-child(3),
+.student-content > .student-section:nth-child(3),
+.student-course-grid > .card:nth-child(3) { animation-delay: 90ms; }
+
+.grid > .card:nth-child(4),
+.k5 > .card:nth-child(4),
+.wrap > .card:nth-child(4),
+.student-content > .card:nth-child(4),
+.student-content > .student-section:nth-child(4),
+.student-course-grid > .card:nth-child(4) { animation-delay: 135ms; }
+
+.grid > .card:nth-child(5),
+.k5 > .card:nth-child(5),
+.wrap > .card:nth-child(n + 5),
+.student-content > .card:nth-child(n + 5),
+.student-content > .student-section:nth-child(n + 5),
+.student-course-grid > .card:nth-child(n + 5) { animation-delay: 180ms; }
+
+@media (hover: hover) {
+  .card:not(.tbl):hover {
+    border-color: color-mix(in srgb, var(--ac) 22%, var(--ol));
+    box-shadow: var(--shadow-hover);
+  }
+
+  .grid > .card:hover,
+  .two > .card:hover,
+  .k5 > .card:hover,
+  button.card:hover:not(:disabled),
+  .student-course-grid > .card:hover:not(:disabled),
+  .student-stat.is-link:hover:not(:disabled) {
+    transform: translateY(-2px);
+  }
+}
+
 button.card:hover:not(:disabled) {
-  border-color: color-mix(in srgb, var(--ac) 35%, var(--ol));
   background: var(--card);
 }
 
@@ -436,8 +513,18 @@ tbody tr:hover td {
 }
 
 .wrap > .fs-page-header,
-.student-content > .fs-page-header {
-  animation: ui-fade 160ms var(--ease) backwards;
+.student-content > .fs-page-header,
+.auth,
+.student-auth,
+.student-login {
+  animation: ui-enter var(--dur-enter) var(--ease-out) backwards;
+}
+
+.fs-progress-track span,
+.bar i {
+  transform: scaleX(0);
+  transform-origin: left center;
+  animation: ui-progress-fill 560ms var(--ease-out) 60ms both;
 }
 
 h1 {
@@ -471,12 +558,21 @@ h3 {
   to { transform: rotate(360deg); }
 }
 
+@keyframes ui-enter {
+  from { opacity: 0; translate: 0 10px; }
+  to { opacity: 1; translate: 0 0; }
+}
+
 @keyframes ui-fade {
   from { opacity: 0; }
 }
 
 @keyframes ui-shimmer {
   to { background-position: -200% 0; }
+}
+
+@keyframes ui-progress-fill {
+  to { transform: scaleX(1); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -487,5 +583,30 @@ h3 {
     animation-duration: .01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: .01ms !important;
+  }
+
+  button:hover:not(:disabled):not(.l):not(.card),
+  .btn:hover:not(.l),
+  .grid > .card:hover,
+  .two > .card:hover,
+  .k5 > .card:hover,
+  button.card:hover:not(:disabled),
+  .student-course-grid > .card:hover:not(:disabled),
+  .student-stat.is-link:hover:not(:disabled) {
+    transform: none !important;
+  }
+
+  .fs-progress-track span,
+  .bar i {
+    transform: none !important;
+    animation: none !important;
+  }
+
+  .fs-spinner svg,
+  .fs-spinner-arc,
+  button[aria-busy=true]::after,
+  .student-spinner {
+    animation-duration: .75s !important;
+    animation-iteration-count: infinite !important;
   }
 }

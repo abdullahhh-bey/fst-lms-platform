@@ -1,7 +1,7 @@
 import { Icon } from '../../../components/Icon.jsx';
 import React, { useEffect, useState } from 'react';
 import LMS from '../../../lib/lms.js';
-import { FormField } from '../../../components/index.jsx';
+import { FormField, Spinner } from '../../../components/index.jsx';
 import BrandPanel from '../../../components/BrandPanel.jsx';
 
 const DEMO_PASSWORD = 'Student@123';
@@ -120,7 +120,7 @@ function SignIn({ onSignedIn }) {
             {caps && <p className="note student-caps" role="status"><Icon name="keyboard_capslock" className="i" aria-hidden="true" /> Caps Lock is on</p>}
             {formError && <div className="alert student-auth-error" role="alert"><Icon name="error" className="i" aria-hidden="true" />{formError}</div>}
             <button className="p student-submit" type="submit" disabled={loading} aria-busy={loading}>
-              {loading ? <><span className="student-spinner" aria-hidden="true" />Signing in…</> : 'Sign in'}
+              {loading ? <><Spinner size={16} label="Signing in" className="student-submit-spinner" />Signing in…</> : 'Sign in'}
             </button>
             <button className="l student-auth-link" type="button" onClick={() => setView('forgot')}>Forgot your password?</button>
           </form>

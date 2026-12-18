@@ -36,7 +36,12 @@
 .admin-activity{padding:0;overflow:hidden}
 .admin-activity>.ch{padding:16px 20px}
 .admin-activity>.ch h2{margin:0;font-size:18px}
-.admin-activity-row{display:flex;align-items:flex-start;gap:12px;padding:13px 20px;border-top:1px solid var(--ol)}
+.admin-activity-row{display:grid;gap:2px;padding:13px 20px;border-top:1px solid var(--ol);animation:ui-enter var(--dur-enter) var(--ease-out) backwards}
+.admin-activity-row:nth-child(2){animation-delay:40ms}
+.admin-activity-row:nth-child(3){animation-delay:80ms}
+.admin-activity-row:nth-child(4){animation-delay:120ms}
+.admin-activity-row:nth-child(5){animation-delay:160ms}
+.admin-activity-row:nth-child(n+6){animation-delay:200ms}
 .admin-activity-mark{flex:none;width:8px;height:8px;margin-top:6px;border-radius:50%;background:var(--ac)}
 .admin-activity-row>div{display:grid;gap:3px;min-width:0}
 .admin-activity-row b{font-size:13px;font-weight:550}

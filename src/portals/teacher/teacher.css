@@ -18,9 +18,14 @@
 .teacher-today>.ch,.teacher-review-queue>.ch,.teacher-submission-rates>.ch{padding:16px 20px}
 .teacher-today>.ch h2,.teacher-review-queue>.ch h2,.teacher-submission-rates>.ch h2{margin:0;font-size:18px}
 .teacher-panel-note{margin:0;padding:16px 20px}
-.teacher-today-row,.teacher-review-row{display:flex;width:100%;align-items:center;gap:14px;border:0;border-bottom:1px solid var(--ol);border-radius:0;padding:14px 20px;background:transparent;text-align:left;font-weight:400}
+.teacher-today-row,.teacher-review-row{display:flex;width:100%;align-items:center;gap:14px;border:0;border-bottom:1px solid var(--ol);border-radius:0;padding:14px 20px;background:transparent;text-align:left;font-weight:400;transition:background-color var(--dur) var(--ease);animation:ui-enter var(--dur-enter) var(--ease-out) backwards}
+.teacher-today-row:nth-child(2),.teacher-review-row:nth-child(2){animation-delay:40ms}
+.teacher-today-row:nth-child(3),.teacher-review-row:nth-child(3){animation-delay:80ms}
+.teacher-today-row:nth-child(4),.teacher-review-row:nth-child(4){animation-delay:120ms}
+.teacher-today-row:nth-child(5),.teacher-review-row:nth-child(5){animation-delay:160ms}
+.teacher-today-row:nth-child(n+6),.teacher-review-row:nth-child(n+6){animation-delay:200ms}
 .teacher-today-row:last-child,.teacher-review-row:last-child{border-bottom:0}
-.teacher-today-row:hover:not(:disabled),.teacher-review-row:hover:not(:disabled){background:var(--low);box-shadow:none}
+.teacher-today-row:hover:not(:disabled),.teacher-review-row:hover:not(:disabled){background:var(--low);box-shadow:none;transform:none}
 .teacher-today-time{min-width:76px;color:var(--mut);font-size:13px;font-variant-numeric:tabular-nums}
 .teacher-today-copy,.teacher-review-copy{display:grid;gap:3px;min-width:0;flex:1}
 .teacher-today-copy b,.teacher-review-copy b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

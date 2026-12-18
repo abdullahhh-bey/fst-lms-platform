@@ -31,7 +31,7 @@ export function buildEvents({ modules, assignments, quizzes, meetings }) {
     id: `a-${item.id}`, kind: 'assignment', title: item.title, sub: item.sectionName, date: item.due, time: item.dueTime,
     start: at(item.due, item.dueTime), link: ['assignment', item.id]
   }));
-  quizzes.filter((item) => item.state === 'Not attempted' && item.status !== 'Closed').forEach((item) => events.push({
+  quizzes.filter((item) => (item.state === 'Not attempted' || item.state === 'In progress') && item.status !== 'Closed').forEach((item) => events.push({
     id: `q-${item.id}`, kind: 'quiz', title: item.title, sub: item.sectionName, date: item.closes, time: '',
     start: at(item.closes, '23:59'), link: ['quiz', item.id]
   }));

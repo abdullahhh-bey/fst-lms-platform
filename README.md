@@ -7,7 +7,7 @@ A React + Vite front-end prototype for the FutureSort learning platform: **Admin
 ```bash
 npm install
 npm run dev        # http://127.0.0.1:5173
-npm test           # 107 permission / validation / privacy / meeting checks
+npm test           # 108 permission / validation / privacy / meeting checks
 npm run build      # production build in dist/
 ```
 

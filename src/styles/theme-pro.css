@@ -22,7 +22,10 @@ button.p, .btn.p, a.btn.p {
   color: var(--on-primary);
   box-shadow: none;
 }
-button.p:hover:not(:disabled), .btn.p:hover { background: color-mix(in srgb, var(--primary) 88%, #000); box-shadow: none; }
+button.p:hover:not(:disabled), .btn.p:hover {
+  background: color-mix(in srgb, var(--primary) 88%, #000);
+  box-shadow: 0 6px 16px -8px color-mix(in srgb, var(--primary) 50%, transparent);
+}
 
 /* ---------- Cards, tables, top bars ---------- */
 :is(.teacher-portal-root, .admin-portal-root) .card,
