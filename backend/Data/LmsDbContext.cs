@@ -1,5 +1,6 @@
 using Data.Accounts;
 using Data.Admin;
+using Data.Classroom;
 using Microsoft.EntityFrameworkCore;
 
 namespace Data;
@@ -32,6 +33,23 @@ public sealed class LmsDbContext : DbContext
     public DbSet<Invoice> Invoices => Set<Invoice>();
     public DbSet<InstitutionSetting> InstitutionSettings => Set<InstitutionSetting>();
     public DbSet<RegistrationFormField> RegistrationFormFields => Set<RegistrationFormField>();
+    public DbSet<Lesson> Lessons => Set<Lesson>();
+    public DbSet<StoredFile> StoredFiles => Set<StoredFile>();
+    public DbSet<Material> Materials => Set<Material>();
+    public DbSet<Assignment> Assignments => Set<Assignment>();
+    public DbSet<Submission> Submissions => Set<Submission>();
+    public DbSet<Quiz> Quizzes => Set<Quiz>();
+    public DbSet<QuizQuestion> QuizQuestions => Set<QuizQuestion>();
+    public DbSet<QuizOption> QuizOptions => Set<QuizOption>();
+    public DbSet<QuizAttempt> QuizAttempts => Set<QuizAttempt>();
+    public DbSet<QuizAttemptQuestion> QuizAttemptQuestions => Set<QuizAttemptQuestion>();
+    public DbSet<QuizAttemptOption> QuizAttemptOptions => Set<QuizAttemptOption>();
+    public DbSet<QuizAttemptResponse> QuizAttemptResponses => Set<QuizAttemptResponse>();
+    public DbSet<QuizResponseChoice> QuizResponseChoices => Set<QuizResponseChoice>();
+    public DbSet<QuizQuestionScore> QuizQuestionScores => Set<QuizQuestionScore>();
+    public DbSet<AttendanceRecord> AttendanceRecords => Set<AttendanceRecord>();
+    public DbSet<AttendanceEntry> AttendanceEntries => Set<AttendanceEntry>();
+    public DbSet<TeacherAnnouncement> TeacherAnnouncements => Set<TeacherAnnouncement>();
 
     public Task<bool> CanReachDatabaseAsync(CancellationToken cancellationToken) =>
         Database.CanConnectAsync(cancellationToken);
@@ -90,5 +108,107 @@ public sealed class LmsDbContext : DbContext
         });
         modelBuilder.Entity<InstitutionSetting>().ToTable("institution_settings");
         modelBuilder.Entity<RegistrationFormField>().ToTable("registration_form_fields");
+        modelBuilder.Entity<Lesson>(entity =>
+        {
+            entity.ToTable("lessons");
+            entity.HasOne<Section>().WithMany().HasForeignKey(item => item.SectionId).OnDelete(DeleteBehavior.Cascade);
+        });
+        modelBuilder.Entity<StoredFile>().ToTable("stored_files");
+        modelBuilder.Entity<Material>(entity =>
+        {
+            entity.ToTable("materials");
+            entity.HasOne<Lesson>().WithMany().HasForeignKey(item => item.LessonId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne<StoredFile>().WithMany().HasForeignKey(item => item.FileId).OnDelete(DeleteBehavior.Restrict);
+        });
+        modelBuilder.Entity<Assignment>(entity =>
+        {
+            entity.ToTable("assignments");
+            entity.Property(item => item.Points).HasColumnName("points");
+            entity.HasOne<Lesson>().WithMany().HasForeignKey(item => item.LessonId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<Section>().WithMany().HasForeignKey(item => item.SectionId).OnDelete(DeleteBehavior.Cascade);
+        });
+        modelBuilder.Entity<Submission>(entity =>
+        {
+            entity.ToTable("submissions");
+            entity.Property(item => item.Score).HasPrecision(8, 2);
+            entity.HasOne<Assignment>().WithMany().HasForeignKey(item => item.AssignmentId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<StoredFile>().WithMany().HasForeignKey(item => item.FileId).OnDelete(DeleteBehavior.Restrict);
+        });
+        modelBuilder.Entity<Quiz>(entity =>
+        {
+            entity.ToTable("quizzes");
+            entity.HasOne<Section>().WithMany().HasForeignKey(item => item.SectionId).OnDelete(DeleteBehavior.Cascade);
+        });
+        modelBuilder.Entity<QuizQuestion>(entity =>
+        {
+            entity.ToTable("quiz_questions");
+            entity.HasOne<Quiz>().WithMany().HasForeignKey(item => item.QuizId).OnDelete(DeleteBehavior.Cascade);
+        });
+        modelBuilder.Entity<QuizOption>(entity =>
+        {
+            entity.ToTable("quiz_options");
+            entity.HasOne<QuizQuestion>().WithMany().HasForeignKey(item => item.QuestionId).OnDelete(DeleteBehavior.Cascade);
+        });
+        modelBuilder.Entity<QuizAttempt>(entity =>
+        {
+            entity.ToTable("quiz_attempts");
+            entity.HasOne<Quiz>().WithMany().HasForeignKey(item => item.QuizId).OnDelete(DeleteBehavior.Restrict);
+        });
+        modelBuilder.Entity<QuizAttemptQuestion>(entity =>
+        {
+            entity.ToTable("quiz_attempt_questions");
+            entity.HasOne<QuizAttempt>().WithMany().HasForeignKey(item => item.AttemptId).OnDelete(DeleteBehavior.Cascade);
+        });
+        modelBuilder.Entity<QuizAttemptOption>(entity =>
+        {
+            entity.ToTable("quiz_attempt_options");
+            entity.HasOne<QuizAttemptQuestion>().WithMany().HasForeignKey(item => item.AttemptQuestionId).OnDelete(DeleteBehavior.Cascade);
+        });
+        modelBuilder.Entity<QuizAttemptResponse>(entity =>
+        {
+            entity.ToTable("quiz_attempt_responses");
+            entity.HasKey(item => item.AttemptQuestionId);
+            entity.HasOne<QuizAttemptQuestion>().WithMany().HasForeignKey(item => item.AttemptQuestionId).OnDelete(DeleteBehavior.Cascade);
+        });
+        modelBuilder.Entity<QuizResponseChoice>(entity =>
+        {
+            entity.ToTable("quiz_response_choices");
+            entity.HasKey(item => new { item.AttemptQuestionId, item.AttemptOptionId });
+        });
+        modelBuilder.Entity<QuizQuestionScore>(entity =>
+        {
+            entity.ToTable("quiz_question_scores");
+            entity.HasKey(item => item.AttemptQuestionId);
+            entity.Property(item => item.Points).HasPrecision(6, 2);
+            entity.HasOne<QuizAttemptQuestion>().WithMany().HasForeignKey(item => item.AttemptQuestionId).OnDelete(DeleteBehavior.Cascade);
+        });
+        modelBuilder.Entity<AttendanceRecord>(entity =>
+        {
+            entity.ToTable("attendance_records");
+            entity.HasOne<Lesson>().WithMany().HasForeignKey(item => item.LessonId).OnDelete(DeleteBehavior.Restrict);
+        });
+        modelBuilder.Entity<AttendanceEntry>(entity =>
+        {
+            entity.ToTable("attendance_entries");
+            entity.HasKey(item => new { item.RecordId, item.StudentId });
+            entity.HasOne<AttendanceRecord>().WithMany().HasForeignKey(item => item.RecordId).OnDelete(DeleteBehavior.Cascade);
+        });
+        modelBuilder.Entity<TeacherAnnouncement>().ToTable("teacher_announcements");
+        modelBuilder.Entity<MeetingInvitation>(entity =>
+        {
+            entity.HasOne<Meeting>().WithMany().HasForeignKey(item => item.MeetingId).OnDelete(DeleteBehavior.Cascade);
+        });
+        modelBuilder.Entity<MeetingParticipant>(entity =>
+        {
+            entity.HasOne<Meeting>().WithMany().HasForeignKey(item => item.MeetingId).OnDelete(DeleteBehavior.Cascade);
+        });
+        modelBuilder.Entity<MeetingPresence>(entity =>
+        {
+            entity.HasOne<MeetingParticipant>().WithMany().HasForeignKey(item => item.ParticipantId).OnDelete(DeleteBehavior.Cascade);
+        });
+        modelBuilder.Entity<MeetingJoinRequest>(entity =>
+        {
+            entity.HasOne<Meeting>().WithMany().HasForeignKey(item => item.MeetingId).OnDelete(DeleteBehavior.Cascade);
+        });
     }
 }

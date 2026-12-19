@@ -96,7 +96,7 @@ export function CourseModules({ courseId, go }) {
 
   const course = modules[0].course;
   const crumbs = <Breadcrumbs items={[
-    { label: 'My Courses', href: '?page=courses', onClick: (event) => { event.preventDefault(); go('courses'); } },
+    { label: 'My Courses', href: '/student/courses', onClick: (event) => { event.preventDefault(); go('courses'); } },
     { label: course.name || 'Course' }
   ]} />;
 
@@ -157,8 +157,8 @@ export function ModuleDetail({ moduleId, go }) {
   return <>
     <PageHead
       breadcrumbs={<Breadcrumbs items={[
-        { label: 'My Courses', href: '?page=courses', onClick: (event) => { event.preventDefault(); go('courses'); } },
-        { label: module.course.name || 'Course', href: `?page=course&id=${encodeURIComponent(courseId)}`, onClick: (event) => { event.preventDefault(); go('course', { id: courseId }); } },
+        { label: 'My Courses', href: '/student/courses', onClick: (event) => { event.preventDefault(); go('courses'); } },
+        { label: module.course.name || 'Course', href: `/student/course/${encodeURIComponent(courseId)}`, onClick: (event) => { event.preventDefault(); go('course', { id: courseId }); } },
         { label: module.name }
       ]} />}
       title={module.name}

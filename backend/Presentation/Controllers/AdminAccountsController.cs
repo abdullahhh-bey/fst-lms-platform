@@ -24,6 +24,13 @@ public sealed class AdminAccountsController : ControllerBase
         return Ok(new { id = created.Id, name = created.Name, email = created.Email, role = created.Role, code = created.Code, message = "Teacher created. The welcome email was sent." });
     }
 
+    [HttpPost("teachers/{id:guid}/password")]
+    public async Task<IActionResult> SetTeacherPassword(Guid id, [FromBody] TeacherPasswordBody? body, CancellationToken cancellationToken)
+    {
+        await _accounts.SetTeacherPasswordAsync(Request.Cookies[SessionCookie.Name], id, body?.Password, body?.ConfirmPassword, cancellationToken);
+        return Ok(new { ok = true, message = "Teacher password updated. Share the new password with them directly." });
+    }
+
     [HttpPost("students")]
     public async Task<IActionResult> CreateStudent([FromBody] CreateStudentBody? body, CancellationToken cancellationToken)
     {
@@ -43,6 +50,12 @@ public sealed class AdminAccountsController : ControllerBase
         public string? JobTitle { get; set; }
         public string? Specialty { get; set; }
         public string? EmploymentType { get; set; }
+    }
+
+    public sealed class TeacherPasswordBody
+    {
+        public string? Password { get; set; }
+        public string? ConfirmPassword { get; set; }
     }
 
     public sealed class CreateStudentBody

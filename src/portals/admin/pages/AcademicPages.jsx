@@ -60,12 +60,15 @@ function StudentForm({ student, onClose, onSave }) {
   async function submit(event) {
     event.preventDefault();
     setError('');
+    const data = new FormData(event.currentTarget);
+    const next = { ...form, name: String(data.get('name') || ''), email: String(data.get('email') || ''), trk: String(data.get('trk') || ''), status: String(data.get('status') || form.status), att: String(data.get('att') || form.att), password: String(data.get('password') || ''), confirmPassword: String(data.get('confirmPassword') || '') };
+    setForm(next);
     if (!student) {
-      if (!passwordOk(form.password)) { setError(passwordRule); return; }
-      if (form.password !== form.confirmPassword) { setError('The two passwords do not match.'); return; }
+      if (!passwordOk(next.password)) { setError(passwordRule); return; }
+      if (next.password !== next.confirmPassword) { setError('The two passwords do not match.'); return; }
     }
     setSaving(true);
-    try { await onSave(form); onClose(); }
+    try { await onSave(next); onClose(); }
     catch (saveError) { setError(errorText(saveError, 'Could not save this student. Check the details and try again.')); }
     finally { setSaving(false); }
   }
@@ -154,7 +157,7 @@ function StudentProfile({ studentId, onClose, onEdit, go }) {
         <h3 id={`${titleId}-modules`}>Enrolled modules <span className="sp-count">{student.modules.length}</span></h3>
         {student.modules.length ? <ul className="sp-list">
           {student.modules.map((module) => <li key={module.id}>
-            <a className="sp-row" href={`?page=module&id=${encodeURIComponent(module.id)}`} onClick={(event) => openModule(event, module.id)}>
+            <a className="sp-row" href={`/admin/module/${encodeURIComponent(module.id)}`} onClick={(event) => openModule(event, module.id)}>
               <span className="sp-row-icon"><Icon name="menu_book" className="i" aria-hidden="true" /></span>
               <span className="sp-row-copy"><b>{module.name}</b><small>{module.path}</small></span>
               <Icon name="chevron_right" className="i sp-row-arrow" aria-hidden="true" />
@@ -185,36 +188,48 @@ function StudentProfile({ studentId, onClose, onEdit, go }) {
 }
 
 function TeacherForm({ teacher, onClose, onSave }) {
-  const [form, setForm] = useState(() => teacher ? { ...teacher } : { name: '', email: '', role: 'Instructor', spec: '', type: 'Full-time', password: '', confirmPassword: '' });
+  const [form, setForm] = useState(() => teacher ? { ...teacher, password: '', confirmPassword: '' } : { name: '', email: '', role: 'Instructor', spec: '', type: 'Full-time', password: '', confirmPassword: '' });
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   function update(event) { setForm((current) => ({ ...current, [event.target.name]: event.target.value })); }
   async function submit(event) {
     event.preventDefault();
     setError('');
-    if (!teacher) {
-      if (!passwordOk(form.password)) { setError(passwordRule); return; }
-      if (form.password !== form.confirmPassword) { setError('The two passwords do not match.'); return; }
+    const data = new FormData(event.currentTarget);
+    const next = {
+      ...form,
+      name: String(data.get('name') || '').trim(),
+      email: String(data.get('email') || '').trim(),
+      role: String(data.get('role') || '').trim(),
+      spec: String(data.get('spec') || '').trim(),
+      type: String(data.get('type') || form.type),
+      password: String(data.get('password') || ''),
+      confirmPassword: String(data.get('confirmPassword') || '')
+    };
+    setForm(next);
+    if (!next.name || !next.email || !next.role || !next.spec) { setError('Fill in the teacher name, email, role, and specialization.'); return; }
+    if (!teacher || next.password || next.confirmPassword) {
+      if (!passwordOk(next.password)) { setError(passwordRule); return; }
+      if (next.password !== next.confirmPassword) { setError('The two passwords do not match.'); return; }
     }
     setSaving(true);
-    try { await onSave(form); onClose(); }
+    try { await onSave(next); onClose(); }
     catch (saveError) { setError(errorText(saveError, 'Could not save this teacher. Check the details and try again.')); }
     finally { setSaving(false); }
   }
-  return <Modal onClose={onClose}><form className="mb" role="dialog" aria-modal="true" aria-label={teacher ? 'Edit teacher' : 'Add teacher'} onSubmit={submit}>
+  return <Modal onClose={onClose} closeOnBackdrop={!saving}><form className="mb" role="dialog" aria-modal="true" aria-label={teacher ? 'Edit teacher' : 'Add teacher'} onSubmit={submit}>
     <h2>{teacher ? 'Edit teacher' : 'Add new teacher'}</h2>
-    <label htmlFor="teacher-name">Full name</label><input id="teacher-name" name="name" maxLength="120" required value={form.name} onChange={update} />
-    <label htmlFor="teacher-email">Email</label><input id="teacher-email" name="email" type="email" maxLength="254" required value={form.email} onChange={update} />
-    <label htmlFor="teacher-role">Role</label><input id="teacher-role" name="role" maxLength="100" required value={form.role} onChange={update} />
-    <label htmlFor="teacher-spec">Specialization</label><input id="teacher-spec" name="spec" maxLength="120" required value={form.spec} onChange={update} />
-    <label htmlFor="teacher-type">Type</label><select id="teacher-type" name="type" value={form.type} onChange={update}><option>Full-time</option><option>Visiting</option></select>
-    {!teacher && <>
-      <label htmlFor="teacher-password">Initial password</label><input id="teacher-password" name="password" type="password" autoComplete="new-password" required value={form.password} onChange={update} />
-      <label htmlFor="teacher-confirm">Confirm password</label><input id="teacher-confirm" name="confirmPassword" type="password" autoComplete="new-password" required value={form.confirmPassword} onChange={update} />
-      <p className="note">{passwordRule} The teacher uses this password to sign in. A welcome email is sent before this form finishes.</p>
-    </>}
     {error && <p className="err" role="alert">{error}</p>}
-    <div className="btns justify-end mt-4"><button type="button" onClick={onClose}>Cancel</button><button className="p" disabled={saving}>{saving ? 'Saving…' : teacher ? 'Save changes' : 'Add teacher'}</button></div>
+    {saving && <p className="note" role="status">{teacher ? 'Saving teacher changes…' : 'Creating the teacher and sending the welcome email. This can take a few seconds.'}</p>}
+    <label htmlFor="teacher-name">Full name</label><input id="teacher-name" name="name" maxLength="120" required value={form.name} onChange={update} disabled={saving} />
+    <label htmlFor="teacher-email">Email</label><input id="teacher-email" name="email" type="email" maxLength="254" required value={form.email} onChange={update} disabled={saving} />
+    <label htmlFor="teacher-role">Role</label><input id="teacher-role" name="role" maxLength="100" required value={form.role} onChange={update} disabled={saving} />
+    <label htmlFor="teacher-spec">Specialization</label><input id="teacher-spec" name="spec" maxLength="120" required value={form.spec} onChange={update} disabled={saving} />
+    <label htmlFor="teacher-type">Type</label><select id="teacher-type" name="type" value={form.type} onChange={update} disabled={saving}><option>Full-time</option><option>Visiting</option></select>
+    <label htmlFor="teacher-password">{teacher ? 'New password' : 'Initial password'}</label><input id="teacher-password" name="password" type="password" autoComplete="new-password" required={!teacher} value={form.password} onChange={update} disabled={saving} />
+    <label htmlFor="teacher-confirm">{teacher ? 'Confirm new password' : 'Confirm password'}</label><input id="teacher-confirm" name="confirmPassword" type="password" autoComplete="new-password" required={!teacher} value={form.confirmPassword} onChange={update} disabled={saving} />
+    <p className="note">{teacher ? `${passwordRule} Leave both password fields blank to keep the current password.` : `${passwordRule} The teacher uses this password to sign in. A welcome email is sent before this form finishes.`}</p>
+    <div className="btns justify-end mt-4"><button type="button" onClick={onClose} disabled={saving}>Cancel</button><button type="submit" className="p" disabled={saving}>{saving ? (teacher ? 'Saving…' : 'Creating…') : teacher ? 'Save changes' : 'Add teacher'}</button></div>
   </form></Modal>;
 }
 
@@ -271,7 +286,10 @@ function Teachers({ go }) {
   const saveTeacher = async (form) => {
     if (editing) {
       await adminApi.updateTeacher(editing.id, { name: form.name, email: form.email, role: form.role, spec: form.spec, type: form.type });
-      setNotice('Teacher updated.');
+      if (form.password) {
+        const result = await adminApi.setTeacherPassword(editing.id, { password: form.password, confirmPassword: form.confirmPassword });
+        setNotice(result.message || 'Teacher updated and password changed.');
+      } else setNotice('Teacher updated.');
     } else {
       const created = await adminApi.createTeacher({
         name: form.name, email: form.email, password: form.password, confirmPassword: form.confirmPassword,

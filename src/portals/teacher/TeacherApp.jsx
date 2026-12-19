@@ -1,25 +1,23 @@
 import { Icon } from '../../components/Icon.jsx';
 import React, { useEffect, useState } from 'react';
-import LMS from '../../lib/lms.js';
 import { authApi } from '../../lib/authApi.js';
+import { teacherApi } from '../../lib/teacherApi.js';
 import { toggleTheme } from '../../lib/theme.js';
 import { Avatar, lockPageScroll } from '../../components/index.jsx';
 import './teacher-base.css';
 import '../../styles/portal-design.css';
 import './teacher.css';
 import '../../styles/theme-pro.css';
-import { SignIn, Header, Dashboard, Modules, Meetings, Attendance, ModuleWorkspace, Announcements, Messages, Assignments, Quizzes, AssignmentDetail, QuizDetail } from './pages/TeacherPages.jsx';
+import { Header, Dashboard, Modules, Meetings, Attendance, ModuleWorkspace, Announcements, Messages, Assignments, Quizzes, AssignmentDetail, QuizDetail, Profile } from './pages/TeacherPages.jsx';
 import { errorText, pageNames, routes, navRoutes } from './pages/shared.jsx';
+import { STAFF_LOGIN_PATH, readTeacherLocation, replaceUrl, sendTo, teacherHref } from '../../lib/portalPath.js';
+import { PageLoader } from '../../components/Spinner.jsx';
 
 function TeacherApp() {
   const [auth, setAuth] = useState({ teacher: null, error: '' });
   const [ready, setReady] = useState(false);
-  const [page, setPage] = useState(() => {
-    const value = new URLSearchParams(window.location.search).get('page');
-    return routes.includes(value) ? value : 'dashboard';
-  });
-  const [moduleId, setModuleId] = useState(() => new URLSearchParams(window.location.search).get('module') || '');
-  const [renderKey, setRenderKey] = useState(0);
+  const [page, setPage] = useState(() => readTeacherLocation(routes).page);
+  const [moduleId, setModuleId] = useState(() => readTeacherLocation(routes).module);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [isMobile, setIsMobile] = useState(() => window.matchMedia('(max-width: 820px)').matches);
@@ -31,20 +29,17 @@ function TeacherApp() {
   useEffect(() => {
     let live = true;
     authApi.me()
-      .then((user) => {
+      .then(async (user) => {
         if (!live) return;
         if (user?.role !== 'teacher') {
-          LMS.logout();
           setAuth({ teacher: null, error: '' });
           return;
         }
-        LMS.establishTeacherSession(user.email, user.name);
-        setAuth({ teacher: LMS.me(), error: '' });
+        const profile = await teacherApi.profile();
+        if (live) setAuth({ teacher: profile, error: '' });
       })
       .catch(() => {
-        if (!live) return;
-        LMS.logout();
-        setAuth({ teacher: null, error: '' });
+        if (live) setAuth({ teacher: null, error: '' });
       })
       .finally(() => { if (live) setReady(true); });
     return () => { live = false; };
@@ -58,7 +53,7 @@ function TeacherApp() {
   }, []);
 
   useEffect(() => {
-    document.title = auth.teacher ? `${pageNames[page] || 'Teacher'} · FutureSort LMS` : 'Sign in · FutureSort LMS';
+    document.title = auth.teacher ? `${pageNames[page] || 'Teacher'} · FutureSort LMS` : 'Staff sign in · FutureSort LMS';
   }, [page, auth.teacher]);
 
   useEffect(() => {
@@ -80,82 +75,92 @@ function TeacherApp() {
 
   useEffect(() => {
     function onPopState() {
-      const value = new URLSearchParams(window.location.search).get('page');
-      setPage(routes.includes(value) ? value : 'dashboard');
-      setModuleId(new URLSearchParams(window.location.search).get('module') || '');
-    }
-    function onStorage(event) {
-      if (event.key === LMS.storeKey()) setRenderKey((key) => key + 1);
+      const next = readTeacherLocation(routes);
+      setPage(next.page);
+      setModuleId(next.module);
     }
     window.addEventListener('popstate', onPopState);
-    window.addEventListener('storage', onStorage);
-    return () => { window.removeEventListener('popstate', onPopState); window.removeEventListener('storage', onStorage); };
+    return () => window.removeEventListener('popstate', onPopState);
   }, []);
+
   useEffect(() => {
     if (!auth.teacher) {
       setCommandItems([]);
-      return;
-    }
-    try {
-      const modules = LMS.classes().flatMap((course) => course.sections.map((section) => ({ course, section })));
-      const moduleItems = modules.map(({ course, section }) => ({
-        id: `module-${section.id}`, category: 'Courses', label: section.name, description: course.name, icon: 'menu_book',
-        page: 'module', params: { module: section.id }
-      }));
-      const studentItems = modules.flatMap(({ course, section }) => LMS.section(section.id).students.map((student) => ({
-        id: `student-${student.id}-${section.id}`, category: 'Students', label: student.name, description: `${course.name} · ${section.name}`,
-        icon: 'person', page: 'module', params: { module: section.id }
-      })));
-      const assignments = LMS.myAssignments();
-      const quizzes = LMS.myQuizzes();
-      const assignmentItems = assignments.map((item) => ({
-        id: `assignment-${item.id}`, category: 'Assignments', label: item.title, description: item.sectionName, icon: 'assignment',
-        page: 'assignment', params: { id: item.id }
-      }));
-      const quizItems = quizzes.map((item) => ({
-        id: `quiz-${item.id}`, category: 'Quizzes', label: item.title, description: item.sectionName, icon: 'quiz',
-        page: 'quiz', params: { id: item.id }
-      }));
-      setCommandItems([...moduleItems, ...studentItems, ...assignmentItems, ...quizItems]);
-      setNotifications([
-        ...assignments.filter((item) => item.toGrade > 0).map((item) => ({
-          id: `grade-assignment-${item.id}`, label: `${item.toGrade} submission${item.toGrade === 1 ? '' : 's'} to grade`,
-          description: item.title, icon: 'assignment', page: 'assignment', params: { id: item.id }
-        })),
-        ...quizzes.filter((item) => item.pending > 0).map((item) => ({
-          id: `grade-quiz-${item.id}`, label: `${item.pending} quiz response${item.pending === 1 ? '' : 's'} to grade`,
-          description: item.title, icon: 'quiz', page: 'quiz', params: { id: item.id }
-        }))
-      ].slice(0, 5));
-      setCommandError('');
-      setNotificationError('');
-    } catch (loadError) {
-      setCommandItems([]);
       setNotifications([]);
-      setCommandError(errorText(loadError, 'Could not load searchable records.'));
-      setNotificationError(errorText(loadError, 'Could not load notifications.'));
+      return undefined;
     }
-  }, [auth.teacher, renderKey]);
+    let live = true;
+    teacherApi.directory()
+      .then((directory) => {
+        if (!live) return;
+        const moduleItems = (directory.modules || []).map((section) => ({
+          id: `module-${section.id}`, category: 'Courses', label: section.name, description: section.course, icon: 'menu_book',
+          page: 'module', params: { module: section.id }
+        }));
+        const studentItems = (directory.modules || []).flatMap((section) => (section.students || []).map((student) => ({
+          id: `student-${student.id}-${section.id}`, category: 'Students', label: student.name, description: `${section.course} · ${section.name}`,
+          icon: 'person', page: 'module', params: { module: section.id }
+        })));
+        const assignmentItems = (directory.assignments || []).map((item) => ({
+          id: `assignment-${item.id}`, category: 'Assignments', label: item.title, description: item.sectionName, icon: 'assignment',
+          page: 'assignment', params: { id: item.id }
+        }));
+        const quizItems = (directory.quizzes || []).map((item) => ({
+          id: `quiz-${item.id}`, category: 'Quizzes', label: item.title, description: item.sectionName, icon: 'quiz',
+          page: 'quiz', params: { id: item.id }
+        }));
+        setCommandItems([...moduleItems, ...studentItems, ...assignmentItems, ...quizItems]);
+        setNotifications([
+          ...(directory.assignments || []).filter((item) => item.toGrade > 0).map((item) => ({
+            id: `grade-assignment-${item.id}`, label: `${item.toGrade} submission${item.toGrade === 1 ? '' : 's'} to grade`,
+            description: item.title, icon: 'assignment', page: 'assignment', params: { id: item.id }
+          })),
+          ...(directory.quizzes || []).filter((item) => item.pending > 0).map((item) => ({
+            id: `grade-quiz-${item.id}`, label: `${item.pending} quiz response${item.pending === 1 ? '' : 's'} to grade`,
+            description: item.title, icon: 'quiz', page: 'quiz', params: { id: item.id }
+          }))
+        ].slice(0, 5));
+        setCommandError('');
+        setNotificationError('');
+      })
+      .catch((loadError) => {
+        if (!live) return;
+        setCommandItems([]);
+        setNotifications([]);
+        setCommandError(errorText(loadError, 'Could not load searchable records.'));
+        setNotificationError(errorText(loadError, 'Could not load notifications.'));
+      });
+    return () => { live = false; };
+  }, [auth.teacher, page]);
 
+  useEffect(() => {
+    if (!auth.teacher) return;
+    const params = page === 'module' ? { module: moduleId } : { id: readTeacherLocation(routes).id };
+    replaceUrl(teacherHref(page, params));
+  }, [auth.teacher, page, moduleId]);
   function go(next, params = {}) {
     setPage(next);
     setMobileOpen(false);
-    const query = new URLSearchParams({ page: next, ...params });
-    if (next === 'module') setModuleId(params.module || '');
-    window.history.pushState({}, '', `?${query}`);
+    if (next === 'module') setModuleId(params.module || params.id || '');
+    const href = next === 'attendance' && params.module
+      ? `/teacher/attendance?module=${encodeURIComponent(params.module)}${params.lesson ? `&lesson=${encodeURIComponent(params.lesson)}` : ''}${params.date ? `&date=${encodeURIComponent(params.date)}` : ''}`
+      : teacherHref(next, params);
+    window.history.pushState({}, '', href);
     window.scrollTo({ top: 0, behavior: 'instant' });
   }
   function signOut() {
     void authApi.logout().catch(() => {});
-    LMS.logout();
     setAuth({ teacher: null, error: '' });
-    window.history.replaceState({}, '', window.location.pathname);
+    sendTo(STAFF_LOGIN_PATH);
   }
   function theme() { toggleTheme(); }
 
-  if (!ready) return <div className="teacher-portal-root"><main className="wrap"><p className="note">Checking your sign-in…</p></main></div>;
+  if (!ready) return <PageLoader label="Checking your sign-in" />;
   if (auth.error) return <div className="teacher-portal-root"><main className="wrap"><div className="err" role="alert">{auth.error}</div></main></div>;
-  if (!auth.teacher) return <div className="teacher-portal-root"><SignIn onSignedIn={() => { try { setAuth({ teacher: LMS.me(), error: '' }); } catch (error) { setAuth({ teacher: null, error: error.message }); } }} /></div>;
+  if (!auth.teacher) {
+    sendTo(STAFF_LOGIN_PATH);
+    return <PageLoader label="Opening sign in" />;
+  }
 
   const commandPages = navRoutes.map((route) => ({ id: `page-${route}`, category: 'Pages', label: pageNames[route], icon: 'dashboard', page: route }));
   return (
@@ -165,16 +170,20 @@ function TeacherApp() {
         <div className="logo"><span className="brand-monogram mono" aria-label="FutureSort"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M10 8h13v4H14v4h8v4h-8v5h-4V8Z" fill="currentColor"/></svg></span><div className="teacher-sidebar-label"><strong>FutureSort LMS</strong><small>Teacher Portal</small></div></div>
         <div className="pf"><Avatar name={auth.teacher.name} initials={auth.teacher.name.replace(/^(Dr|Prof)\.?\s/, '').split(' ').map((word) => word[0]).slice(0, 2).join('')} /><div className="teacher-sidebar-label"><b>{auth.teacher.name}</b><small>{auth.teacher.role}</small></div></div>
         <nav aria-label="Teacher navigation">
-          {navRoutes.map((item) => <a key={item} title={pageNames[item]} aria-label={pageNames[item]} href={`?page=${item}`} className={page === item || (page === 'module' && item === 'modules') ? 'on' : ''} aria-current={page === item || (page === 'module' && item === 'modules') ? 'page' : undefined} onClick={(event) => { event.preventDefault(); go(item); }}><Icon name={({ dashboard: 'dashboard', modules: 'menu_book', attendance: 'how_to_reg', meetings: 'video_call', assignments: 'assignment', quizzes: 'quiz', announcements: 'campaign', messages: 'forum' })[item]} className="i" /><span className="teacher-sidebar-label">{pageNames[item]}</span></a>)}
+          {navRoutes.map((item) => <a key={item} title={pageNames[item]} aria-label={pageNames[item]} href={teacherHref(item)} className={page === item || (page === 'module' && item === 'modules') ? 'on' : ''} aria-current={page === item || (page === 'module' && item === 'modules') ? 'page' : undefined} onClick={(event) => { event.preventDefault(); go(item); }}><Icon name={({ dashboard: 'dashboard', modules: 'menu_book', attendance: 'how_to_reg', meetings: 'video_call', assignments: 'assignment', quizzes: 'quiz', announcements: 'campaign', messages: 'forum' })[item]} className="i" /><span className="teacher-sidebar-label">{pageNames[item]}</span></a>)}
         </nav>
         <div className="flex-1" />
+        <button type="button" className={`teacher-profile-nav${page === 'profile' ? ' on' : ''}`} onClick={() => go('profile')}>
+          <Icon name="manage_accounts" className="i" aria-hidden="true" />
+          <span className="teacher-sidebar-label">Profile settings</span>
+        </button>
       </aside>
       <main>
         <Header teacher={auth.teacher} page={page} onSignOut={signOut} onTheme={theme} sidebarCollapsed={sidebarCollapsed} isMobile={isMobile} mobileOpen={mobileOpen}
           onToggleMobile={() => setMobileOpen((open) => !open)}
           onToggleSidebar={() => setSidebarCollapsed((collapsed) => !collapsed)} commandPages={commandPages} commandItems={commandItems}
           commandError={commandError} notifications={notifications} notificationError={notificationError} go={go} />
-        <div className="wrap" key={`${page}-${renderKey}`}>
+        <div className="wrap" key={`${page}-${moduleId}-${readTeacherLocation(routes).id}`}>
           {page === 'dashboard' && <Dashboard go={go} />}
           {page === 'modules' && <Modules />}
           {page === 'module' && <ModuleWorkspace moduleId={moduleId} go={go} />}
@@ -186,6 +195,7 @@ function TeacherApp() {
           {page === 'quizzes' && <Quizzes />}
           {page === 'assignment' && <AssignmentDetail go={go} />}
           {page === 'quiz' && <QuizDetail go={go} />}
+          {page === 'profile' && <Profile teacher={auth.teacher} onProfile={(updated) => setAuth({ teacher: { ...auth.teacher, name: updated.name, spec: updated.spec }, error: '' })} />}
         </div>
       </main>
     </div>

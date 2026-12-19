@@ -522,9 +522,9 @@ tbody tr:hover td {
 
 .fs-progress-track span,
 .bar i {
-  transform: scaleX(0);
+  transform: none;
   transform-origin: left center;
-  animation: ui-progress-fill 560ms var(--ease-out) 60ms both;
+  transition: width 420ms linear;
 }
 
 h1 {
@@ -571,10 +571,6 @@ h3 {
   to { background-position: -200% 0; }
 }
 
-@keyframes ui-progress-fill {
-  to { transform: scaleX(1); }
-}
-
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -603,10 +599,10 @@ h3 {
   }
 
   .fs-spinner svg,
-  .fs-spinner-arc,
+  .fs-loadbar i,
   button[aria-busy=true]::after,
   .student-spinner {
-    animation-duration: .75s !important;
+    animation-duration: .8s !important;
     animation-iteration-count: infinite !important;
   }
 }

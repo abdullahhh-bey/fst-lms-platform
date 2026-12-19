@@ -1,5 +1,7 @@
 using Application.Auth;
+using Application.Files;
 using Infrastructure.Email;
+using Infrastructure.Files;
 using Data;
 using Infrastructure.Security;
 using Infrastructure.Time;
@@ -42,6 +44,8 @@ public static class DependencyInjection
         services.AddScoped<AuthService>();
         services.AddScoped<AccountAdminService>();
         services.AddScoped<AdminService>();
+        services.AddSingleton<IFileStore, R2FileStore>();
+        services.AddScoped<TeacherPortalService>();
         services.AddScoped<AdminBootstrap>();
         return services;
     }

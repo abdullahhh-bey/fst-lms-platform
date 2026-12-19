@@ -143,3 +143,16 @@
 .teacher-portal-root .teacher-sidebar nav a {
   transition:background-color var(--dur-fast) var(--ease),color var(--dur-fast) var(--ease);
 }
+
+.teacher-profile-nav{display:flex;align-items:center;gap:10px;width:calc(100% - 16px);margin:8px;padding:10px 12px;border:0;border-radius:10px;background:transparent;color:inherit;text-align:left;transition:background-color var(--dur-fast) var(--ease),color var(--dur-fast) var(--ease)}
+.teacher-profile-nav:hover,.teacher-profile-nav.on{background:var(--hi);color:var(--ac)}
+.teacher-profile-grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(260px,.8fr);gap:var(--section-gap);align-items:start}
+.teacher-profile-card{padding:22px;animation:ui-enter var(--dur-enter) var(--ease-out) both}
+.teacher-profile-card:nth-child(2){animation-delay:60ms}
+.teacher-profile-hero{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+.teacher-profile-hero b,.teacher-profile-hero .note{display:block}
+.teacher-profile-form,.teacher-profile-card .student-field,.teacher-profile-card label{display:grid;gap:8px}
+.teacher-profile-form{gap:14px}
+.teacher-profile-card h2{margin:0 0 8px;font-size:18px}
+.teacher-profile-card input[readonly]{background:var(--low);color:var(--mut)}
+@media(max-width:820px){.teacher-profile-grid{grid-template-columns:1fr}}

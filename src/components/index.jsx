@@ -175,17 +175,18 @@ export function ConfirmDialog({
   cancelLabel = 'Cancel',
   onConfirm,
   onCancel,
-  tone = 'danger'
+  tone = 'danger',
+  busy = false
 }) {
   const titleId = `confirm-title-${React.useId()}`;
-  return <Modal onClose={onCancel} closeOnBackdrop ariaLabel={title}>
+  return <Modal onClose={busy ? undefined : onCancel} closeOnBackdrop={!busy} ariaLabel={title}>
     <section className="fs-confirm fs-modal-panel" role="alertdialog" aria-modal="true" aria-labelledby={titleId}>
       <h2 id={titleId}>{title}</h2>
       <p>{message}</p>
       {error && <p className="err" role="alert">{error}</p>}
       <div className="btns justify-end">
-        <button type="button" onClick={onCancel}>{cancelLabel}</button>
-        <button type="button" className={`p${tone === 'danger' ? ' d' : ''}`} onClick={onConfirm}>{confirmLabel}</button>
+        <button type="button" onClick={onCancel} disabled={busy}>{cancelLabel}</button>
+        <button type="button" className={`p${tone === 'danger' ? ' d' : ''}`} onClick={onConfirm} disabled={busy}>{busy ? 'Working…' : confirmLabel}</button>
       </div>
     </section>
   </Modal>;

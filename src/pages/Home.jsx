@@ -4,9 +4,7 @@ import './home.css';
 import '../styles/theme-pro.css';
 
 const PORTALS = [
-  { href: '/admin', number: 'For administrators', title: 'Admin Portal', text: 'Keep programs, people, and progress moving together.', icon: 'admin_panel_settings' },
-  { href: '/teacher', number: 'For teachers', title: 'Teacher Portal', text: 'Make teaching, feedback, and class planning feel connected.', icon: 'school' },
-  { href: '/student', number: 'For students', title: 'Student Portal', text: 'Bring courses, deadlines, and your next steps into focus.', icon: 'person' }
+  { href: '/student/login', number: 'For students', title: 'Student sign in', text: 'Open courses, deadlines, and your next steps.', icon: 'person' }
 ];
 
 export default function Home() {
@@ -22,7 +20,7 @@ export default function Home() {
         <span className="home-eyebrow"><i /> A more thoughtful way to learn</span>
         <h1>Make room for <em>what’s next.</em></h1>
         <p>FutureSort brings learning, teaching, and the work behind it into one calm, connected place.</p>
-        <a className="home-primary" href="/student">Explore the learning space <Icon name="arrow_forward" /></a>
+        <a className="home-primary" href="/student/login">Student sign in <Icon name="arrow_forward" /></a>
         <div className="home-trust"><span>Designed for real progress</span><i /> <span>Built around people</span></div>
       </div>
       <div className="home-preview" aria-label="Illustration of the FutureSort learning dashboard">
@@ -61,7 +59,7 @@ export default function Home() {
       {PORTALS.map(({ href, number, title, text, icon }) => <a key={href} className="home-card" href={href}>
         <div className="home-card-top"><span>{number}</span><Icon name={icon} /></div>
         <b>{title}</b><span>{text}</span>
-        <span className="home-card-link">Enter portal <Icon name="arrow_forward" /></span>
+        <span className="home-card-link">Open sign in <Icon name="arrow_forward" /></span>
       </a>)}
     </div>
     </section>

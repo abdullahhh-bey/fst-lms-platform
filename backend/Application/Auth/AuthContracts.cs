@@ -35,6 +35,8 @@ public sealed record LoginSuccess(string Token, DateTimeOffset ExpiresAt, Curren
 
 public sealed record CreatedAccount(Guid Id, string Name, string Email, string Role, string Code);
 
+public sealed record TeacherAccountRef(Guid TeacherId, Guid AccountId, string Name);
+
 public sealed record CreateTeacherAccount(
     string? Name,
     string? Email,
@@ -106,4 +108,5 @@ public interface IAccountDirectory
     Task<bool> EmailTakenAsync(string email, CancellationToken cancellationToken);
     Task<CreatedAccount> CreateTeacherAccountAsync(string email, string passwordHash, string name, string? jobTitle, string? specialty, string employmentType, CancellationToken cancellationToken);
     Task<CreatedAccount> CreateStudentAccountAsync(string email, string passwordHash, string name, string? track, string status, CancellationToken cancellationToken);
+    Task<TeacherAccountRef?> FindTeacherAccountAsync(Guid teacherId, CancellationToken cancellationToken);
 }

@@ -403,6 +403,9 @@ public sealed class AdminService
         var courses = await _db.Courses.AsNoTracking().ToListAsync(ct);
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
         var sessions = await _db.ClassSessions.AsNoTracking().Where(session => session.SessionDate >= today).ToListAsync(ct);
+        var meetings = await _db.Meetings.AsNoTracking()
+            .Where(meeting => meeting.SectionId != null && meeting.MeetingDate >= today && meeting.Status != "Cancelled" && meeting.Status != "Completed")
+            .ToListAsync(ct);
         return teachers.Select(teacher =>
         {
             var modules = sections.Where(section => section.TeacherId == teacher.Id).Select(section => new
@@ -425,6 +428,7 @@ public sealed class AdminService
                 active = teacher.Active,
                 modules,
                 upcomingClasses = sessions.Count(session => moduleIds.Contains(session.SectionId))
+                    + meetings.Count(meeting => meeting.SectionId is Guid sectionId && moduleIds.Contains(sectionId))
             };
         }).ToList();
     }
@@ -499,10 +503,13 @@ public sealed class AdminService
     public async Task<object> SessionsAsync(CancellationToken ct)
     {
         var sessions = await _db.ClassSessions.AsNoTracking().ToListAsync(ct);
+        var meetings = await _db.Meetings.AsNoTracking()
+            .Where(meeting => meeting.SectionId != null && meeting.Status != "Cancelled")
+            .ToListAsync(ct);
         var sections = await _db.Sections.AsNoTracking().ToListAsync(ct);
         var courses = await _db.Courses.AsNoTracking().ToListAsync(ct);
         var teachers = await _db.Teachers.AsNoTracking().ToListAsync(ct);
-        return sessions.Select(session =>
+        var rows = sessions.Select(session =>
         {
             var section = sections.FirstOrDefault(item => item.Id == session.SectionId);
             var course = courses.FirstOrDefault(item => item.Id == section?.CourseId);
@@ -510,18 +517,43 @@ public sealed class AdminService
             return new
             {
                 id = session.Id,
+                kind = "schedule",
                 topic = session.Topic,
                 section = session.SectionId,
                 date = Iso(session.SessionDate),
                 time = session.StartsAt.ToString("HH:mm"),
                 mins = session.DurationMinutes,
                 link = session.MeetingUrl ?? "",
+                status = "Scheduled",
                 moduleName = section?.Name ?? "",
                 courseName = course?.Name ?? "",
                 teacherName = teacher?.Name ?? "",
                 modulePath = section is null || course is null ? "" : $"{course.Name} · {section.Name}"
             };
-        }).OrderBy(item => item.date + item.time).ToList();
+        }).ToList();
+        rows.AddRange(meetings.Select(meeting =>
+        {
+            var section = sections.FirstOrDefault(item => item.Id == meeting.SectionId);
+            var course = courses.FirstOrDefault(item => item.Id == section?.CourseId);
+            var teacher = teachers.FirstOrDefault(item => item.Id == section?.TeacherId);
+            return new
+            {
+                id = meeting.Id,
+                kind = "meeting",
+                topic = meeting.Title,
+                section = meeting.SectionId ?? Guid.Empty,
+                date = Iso(meeting.MeetingDate),
+                time = meeting.StartsAt.ToString("HH:mm"),
+                mins = meeting.DurationMinutes,
+                link = "",
+                status = meeting.Status,
+                moduleName = section?.Name ?? "",
+                courseName = course?.Name ?? "",
+                teacherName = teacher?.Name ?? "",
+                modulePath = section is null || course is null ? "" : $"{course.Name} · {section.Name}"
+            };
+        }));
+        return rows.OrderBy(item => item.date + item.time).ToList();
     }
 
     public async Task<object> ScheduleSessionAsync(Guid actor, SessionInput input, CancellationToken ct)
@@ -568,10 +600,17 @@ public sealed class AdminService
 
     public async Task DeleteSessionAsync(Guid actor, Guid id, CancellationToken ct)
     {
-        var session = await _db.ClassSessions.FirstOrDefaultAsync(item => item.Id == id, ct) ?? throw new AppException(404, "Live class not found.");
-        _db.ClassSessions.Remove(session);
-        await _db.SaveChangesAsync(ct);
-        await Log(actor, $"Cancelled class {session.Topic}", ct);
+        var session = await _db.ClassSessions.FirstOrDefaultAsync(item => item.Id == id, ct);
+        if (session is not null)
+        {
+            _db.ClassSessions.Remove(session);
+            await _db.SaveChangesAsync(ct);
+            await Log(actor, $"Cancelled class {session.Topic}", ct);
+            return;
+        }
+        var meeting = await _db.Meetings.FirstOrDefaultAsync(item => item.Id == id && item.SectionId != null, ct)
+            ?? throw new AppException(404, "Live class not found.");
+        await CancelMeetingAsync(actor, meeting.Id, ct);
     }
 
     public async Task<object> DemosAsync(CancellationToken ct) =>
@@ -977,6 +1016,7 @@ public sealed class AdminService
         var participants = await _db.MeetingParticipants.Where(item => item.MeetingId == id).Select(item => item.Id).ToListAsync(ct);
         var open = await _db.MeetingPresences.Where(item => participants.Contains(item.ParticipantId) && item.LeftAt == null).ToListAsync(ct);
         foreach (var presence in open) presence.LeftAt = meeting.EndedAt;
+        await MeetingAttendance.ApplyAsync(_db, meeting, ct);
         await _db.SaveChangesAsync(ct);
         await Log(actor, $"Ended meeting {meeting.Title}", ct);
     }

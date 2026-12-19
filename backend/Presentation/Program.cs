@@ -28,7 +28,9 @@ builder.Services.AddRateLimiter(options =>
     options.AddPolicy("login", httpContext => FixedWindow(httpContext, 20, TimeSpan.FromMinutes(1)));
     options.AddPolicy("forgot", httpContext => FixedWindow(httpContext, 5, TimeSpan.FromMinutes(15)));
     options.AddPolicy("admin", httpContext => FixedWindow(httpContext, 180, TimeSpan.FromMinutes(1)));
+    options.AddPolicy("teacher", httpContext => FixedWindow(httpContext, 240, TimeSpan.FromMinutes(1)));
 });
+builder.WebHost.ConfigureKestrel(options => options.Limits.MaxRequestBodySize = 12_000_000);
 
 var app = builder.Build();
 app.UseMiddleware<ExceptionMiddleware>();

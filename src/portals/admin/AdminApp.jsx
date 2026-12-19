@@ -10,9 +10,10 @@ import './admin.css';
 import '../../styles/theme-pro.css';
 import { Dashboard, LiveClasses, Teachers, Students, Batches, BatchDetail, ModuleDetail, CourseDetail, Meetings, Messages, Announcements, Demos, Finance, Settings, Activity } from './pages/AdminPages.jsx';
 import { errorText, pageNames, routes, navGroups, pageGroups } from './pages/shared.jsx';
-import SignIn from './pages/SignIn.jsx';
 import { authApi } from '../../lib/authApi.js';
 import { adminApi } from '../../lib/adminApi.js';
+import { STAFF_LOGIN_PATH, adminHref, readAdminLocation, replaceUrl, sendTo } from '../../lib/portalPath.js';
+import { PageLoader } from '../../components/Spinner.jsx';
 
 function initials(name) {
   const letters = String(name || '').split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]);
@@ -30,21 +31,21 @@ function AdminApp() {
       .finally(() => { if (live) setReady(true); });
     return () => { live = false; };
   }, []);
-  if (!ready) return <div className="admin-portal-root"><p className="admin-auth-status">Checking your sign-in…</p></div>;
-  if (!admin) return <div className="admin-portal-root"><SignIn onSignedIn={setAdmin} /></div>;
+  if (!ready) return <PageLoader label="Checking your sign-in" />;
+  if (!admin) {
+    sendTo(STAFF_LOGIN_PATH);
+    return <PageLoader label="Opening sign in" />;
+  }
   return <AdminConsole admin={admin} onSignedOut={() => setAdmin(null)} />;
 }
 
 function AdminConsole({ admin, onSignedOut }) {
-  const [page, setPage] = useState(() => {
-    const value = new URLSearchParams(window.location.search).get('page');
-    return routes.includes(value) ? value : 'dashboard';
-  });
+  const [page, setPage] = useState(() => readAdminLocation(routes).page);
   const [expandedGroups, setExpandedGroups] = useState(() => new Set(navGroups.map((group) => group.id)));
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [isMobile, setIsMobile] = useState(() => window.matchMedia('(max-width: 820px)').matches);
-  const [recordId, setRecordId] = useState(() => new URLSearchParams(window.location.search).get('id') || '');
+  const [recordId, setRecordId] = useState(() => readAdminLocation(routes).id);
   const [refreshKey, setRefreshKey] = useState(0);
   const [commandItems, setCommandItems] = useState([]);
   const [commandError, setCommandError] = useState('');
@@ -65,9 +66,9 @@ function AdminConsole({ admin, onSignedOut }) {
   }, [activeGroup]);
   useEffect(() => {
     function onPopState() {
-      const value = new URLSearchParams(window.location.search).get('page');
-      setPage(routes.includes(value) ? value : 'dashboard');
-      setRecordId(new URLSearchParams(window.location.search).get('id') || '');
+      const next = readAdminLocation(routes);
+      setPage(next.page);
+      setRecordId(next.id);
     }
     window.addEventListener('popstate', onPopState);
     return () => { window.removeEventListener('popstate', onPopState); };
@@ -119,17 +120,20 @@ function AdminConsole({ admin, onSignedOut }) {
       window.removeEventListener('keydown', onKeyDown);
     };
   }, [mobileOpen]);
+  useEffect(() => {
+    replaceUrl(adminHref(page, { id: recordId }));
+  }, [page, recordId]);
   function go(next, params = {}) {
     setPage(next);
     setRecordId(params.id || '');
-    const query = new URLSearchParams({ page: next, ...params });
-    window.history.pushState({}, '', `?${query}`);
+    window.history.pushState({}, '', adminHref(next, params));
     setMobileOpen(false);
     window.scrollTo({ top: 0, behavior: 'instant' });
   }
   function theme() { toggleTheme(); }
   async function signOut() {
     try { await authApi.logout(); } catch { /* The cookie is already gone. */ }
+    sendTo(STAFF_LOGIN_PATH);
     onSignedOut();
   }
   const commandPages = routes.filter((route) => !['batch', 'course', 'module'].includes(route))
@@ -176,7 +180,7 @@ function AdminConsole({ admin, onSignedOut }) {
                     const active = item.activePages ? item.activePages.includes(page) : page === item.page;
                     return <a
                       key={item.label}
-                      href={`?page=${item.page}`}
+                      href={adminHref(item.page)}
                       className={`admin-nav-link${active ? ' on' : ''}`}
                       title={item.label}
                       aria-current={active ? 'page' : undefined}

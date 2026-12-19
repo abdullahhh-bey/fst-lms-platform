@@ -20,6 +20,7 @@ export function Spinner({ size = 32, label = 'Loading', className = '' }) {
 export function PageLoader({ label = 'Loading' }) {
   return (
     <div className="fs-page-loader">
+      <div className="fs-loadbar" aria-hidden="true"><i /></div>
       <Spinner size={40} label={label} />
     </div>
   );

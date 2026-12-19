@@ -143,7 +143,7 @@ export function AssignmentDetail({ assignmentId, go }) {
 
   return <>
     <PageHead
-      breadcrumbs={<Breadcrumbs items={[{ label: 'Assignments', href: '?page=assignments', onClick: (event) => { event.preventDefault(); go('assignments'); } }, { label: data.title }]} />}
+      breadcrumbs={<Breadcrumbs items={[{ label: 'Assignments', href: '/student/assignments', onClick: (event) => { event.preventDefault(); go('assignments'); } }, { label: data.title }]} />}
       title={data.title}
       subtitle={`${data.sectionName}${data.lesson ? ` · ${data.lesson}` : ''}`}
       action={<button onClick={() => go('assignments')}>Back to assignments</button>}

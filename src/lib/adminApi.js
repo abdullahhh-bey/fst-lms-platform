@@ -34,6 +34,7 @@ export const adminApi = {
   createTeacher: (body) => post('/api/admin/teachers', body),
   updateTeacher: (id, body) => put(`/api/admin/teachers/${id}`, body),
   setTeacherActive: (id, active) => post(`/api/admin/teachers/${id}/active`, { active }),
+  setTeacherPassword: (id, body) => post(`/api/admin/teachers/${id}/password`, body),
   sessions: () => get('/api/admin/sessions'),
   scheduleSession: (body) => post('/api/admin/sessions', body),
   deleteSession: (id) => del(`/api/admin/sessions/${id}`),

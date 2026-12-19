@@ -1,5 +1,6 @@
 import { React, useEffect, useState, Icon, ConfirmDialog, ConfirmAction, Modal, PageHead, errorText, today } from './shared.jsx';
 import { adminApi } from '../../../lib/adminApi.js';
+import ChatPanel from '../../../components/ChatPanel.jsx';
 
 function LiveClasses({ go }) {
   const [sessions, setSessions] = useState([]);
@@ -9,6 +10,7 @@ function LiveClasses({ go }) {
   const [confirm, setConfirm] = useState(null);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [saving, setSaving] = useState(false);
   async function refresh() {
     try {
       const [nextSessions, nextModules] = await Promise.all([adminApi.sessions(), adminApi.modules()]);
@@ -20,6 +22,8 @@ function LiveClasses({ go }) {
   useEffect(() => { refresh(); }, []);
   async function create(event) {
     event.preventDefault();
+    if (saving) return;
+    setSaving(true);
     try {
       await adminApi.scheduleSession({ ...form, mins: Number(form.mins) });
       setShowForm(false);
@@ -27,33 +31,46 @@ function LiveClasses({ go }) {
       setNotice('Class scheduled.');
       await refresh();
     } catch (saveError) { setError(errorText(saveError, 'Could not schedule this class. Check the module, date, and teacher’s schedule.')); }
+    finally { setSaving(false); }
   }
   async function cancel() {
-    try { await adminApi.deleteSession(confirm.id); setConfirm(null); setNotice('Class cancelled.'); await refresh(); }
-    catch (deleteError) { setError(errorText(deleteError, 'Could not cancel this class.')); }
+    try {
+      if (confirm.kind === 'meeting') await adminApi.cancelMeeting(confirm.id);
+      else await adminApi.deleteSession(confirm.id);
+      setConfirm(null);
+      setNotice('Class cancelled.');
+      await refresh();
+    } catch (deleteError) { setError(errorText(deleteError, 'Could not cancel this class.')); }
+  }
+  async function openRoom(session) {
+    try {
+      if (session.status === 'Live') await adminApi.joinMeeting(session.id);
+      else await adminApi.startMeeting(session.id);
+      window.location.href = `/meeting?meeting=${encodeURIComponent(session.id)}&role=admin`;
+    } catch (openError) { setError(errorText(openError, 'Could not open this class.')); }
   }
   const update = (event) => setForm((current) => ({ ...current, [event.target.name]: event.target.value }));
-  const active = sessions.filter((session) => session.date >= today());
-  const past = sessions.filter((session) => session.date < today());
+  const active = sessions.filter((session) => session.status === 'Live' || (session.date >= today() && session.status !== 'Completed' && session.status !== 'Cancelled'));
+  const past = sessions.filter((session) => !active.includes(session));
   return <>
     <PageHead title="Live Classes" subtitle="Schedule and manage instructor-led classes across all courses." action={<button className="p" onClick={() => { setError(''); setShowForm(true); }}>Schedule class</button>} />
     {error && <div className="alert" role="alert">{error}</div>}
     {notice && <div className="alert" role="status">{notice}</div>}
-    <div className="grid">{[['Upcoming classes', active.length, 'Today and future'], ['Today', active.filter((session) => session.date === today()).length, 'Scheduled for today'], ['Past classes', past.length, 'Previous sessions']].map(([label, count, note]) => <section className="card" key={label}><div className="k">{label}</div><div className="big">{count}</div><div className="note">{note}</div></section>)}</div>
-    <section className="card tbl"><div className="ch"><h2>Upcoming</h2><span className="note">Classes are grouped by their module and teacher.</span></div><table><thead><tr><th>Date & time</th><th>Class</th><th>Course / module</th><th>Teacher</th><th>Duration</th><th>Actions</th></tr></thead><tbody>
-      {active.map((session) => <tr key={session.id}><td className="mono">{session.date}<div>{session.time}</div></td><td><b>{session.topic}</b></td><td>{session.modulePath || 'Unassigned module'}</td><td>{session.teacherName || <span className="note">Unassigned</span>}</td><td>{session.mins} min</td><td><div className="btns"><button onClick={() => go('module', { id: session.section })}>Open module</button><button className="d" onClick={() => setConfirm(session)}>Cancel</button></div></td></tr>)}
-      {!active.length && <tr><td className="empty" colSpan="6">No upcoming live classes. Schedule one to get started.</td></tr>}
+    <div className="grid">{[['Upcoming classes', active.length, 'Today and future'], ['Live now', active.filter((session) => session.status === 'Live').length, 'Currently in progress'], ['Past classes', past.length, 'Previous sessions']].map(([label, count, note]) => <section className="card" key={label}><div className="k">{label}</div><div className="big">{count}</div><div className="note">{note}</div></section>)}</div>
+    <section className="card tbl"><div className="ch"><h2>Upcoming</h2><span className="note">Admin-scheduled classes and teacher class meetings appear here.</span></div><table><thead><tr><th>Date & time</th><th>Class</th><th>Course / module</th><th>Teacher</th><th>Duration</th><th>Status</th><th>Actions</th></tr></thead><tbody>
+      {active.map((session) => <tr key={`${session.kind || 'schedule'}-${session.id}`}><td className="mono">{session.date}<div>{session.time}</div></td><td><b>{session.topic}</b></td><td>{session.modulePath || 'Unassigned module'}</td><td>{session.teacherName || <span className="note">Unassigned</span>}</td><td>{session.mins} min</td><td><span className={`pill ${session.status === 'Live' ? 'ok' : 'wn'}`}>{session.status || 'Scheduled'}</span></td><td><div className="btns">{session.kind === 'meeting' && ['Scheduled', 'Live'].includes(session.status) && <button className="p" onClick={() => openRoom(session)}>{session.status === 'Live' ? 'Open room' : 'Start'}</button>}<button onClick={() => go('module', { id: session.section })}>Open module</button>{session.status !== 'Live' && <button className="d" onClick={() => setConfirm(session)}>Cancel</button>}</div></td></tr>)}
+      {!active.length && <tr><td className="empty" colSpan="7">No upcoming live classes. Schedule one, or wait for a teacher to start a class.</td></tr>}
     </tbody></table></section>
-    <section className="card tbl"><div className="ch"><h2>Past classes</h2></div><table><thead><tr><th>Date & time</th><th>Class</th><th>Course / module</th><th>Teacher</th><th>Duration</th><th></th></tr></thead><tbody>
-      {past.map((session) => <tr key={session.id}><td className="mono">{session.date}<div>{session.time}</div></td><td>{session.topic}</td><td>{session.modulePath}</td><td>{session.teacherName || 'Unassigned'}</td><td>{session.mins} min</td><td><button onClick={() => go('module', { id: session.section })}>Open module</button></td></tr>)}
-      {!past.length && <tr><td className="empty" colSpan="6">Past classes will appear here.</td></tr>}
+    <section className="card tbl"><div className="ch"><h2>Past classes</h2></div><table><thead><tr><th>Date & time</th><th>Class</th><th>Course / module</th><th>Teacher</th><th>Duration</th><th>Status</th><th></th></tr></thead><tbody>
+      {past.map((session) => <tr key={`${session.kind || 'schedule'}-${session.id}`}><td className="mono">{session.date}<div>{session.time}</div></td><td>{session.topic}</td><td>{session.modulePath}</td><td>{session.teacherName || 'Unassigned'}</td><td>{session.mins} min</td><td>{session.status || 'Scheduled'}</td><td><button onClick={() => go('module', { id: session.section })}>Open module</button></td></tr>)}
+      {!past.length && <tr><td className="empty" colSpan="7">Past classes will appear here.</td></tr>}
     </tbody></table></section>
     {showForm && <Modal onClose={() => setShowForm(false)}><form className="mb" role="dialog" aria-modal="true" aria-label="Schedule live class" onSubmit={create}><h2>Schedule a live class</h2>
       <label htmlFor="admin-live-topic">Topic</label><input id="admin-live-topic" name="topic" maxLength="120" required value={form.topic} onChange={update} />
       <label htmlFor="admin-live-section">Course module</label><select id="admin-live-section" name="section" required value={form.section} onChange={update}><option value="">Choose a module</option>{modules.map((module) => <option key={module.id} value={module.id}>{module.courseName} · {module.name} · {module.teacherName || 'No teacher assigned'}</option>)}</select>
       <div className="f"><div><label htmlFor="admin-live-date">Date</label><input id="admin-live-date" name="date" type="date" min={today()} required value={form.date} onChange={update} /></div><div><label htmlFor="admin-live-time">Start time</label><input id="admin-live-time" name="time" type="time" required value={form.time} onChange={update} /></div><div><label htmlFor="admin-live-mins">Duration (min)</label><input id="admin-live-mins" name="mins" type="number" min="1" max="600" required value={form.mins} onChange={update} /></div></div>
       <label htmlFor="admin-live-link">Meeting link (optional)</label><input id="admin-live-link" name="link" type="url" placeholder="https://" value={form.link} onChange={update} />
-      {error && <p className="err" role="alert">{error}</p>}<div className="btns justify-end"><button type="button" onClick={() => setShowForm(false)}>Cancel</button><button className="p">Schedule class</button></div>
+      {error && <p className="err" role="alert">{error}</p>}<div className="btns justify-end"><button type="button" disabled={saving} onClick={() => setShowForm(false)}>Cancel</button><button className="p" disabled={saving}>{saving ? 'Scheduling…' : 'Schedule class'}</button></div>
     </form></Modal>}
     {confirm && <ConfirmAction title="Cancel live class?" message={`Cancel “${confirm.topic}” scheduled for ${confirm.date} at ${confirm.time}?`} confirmLabel="Cancel class" onClose={() => setConfirm(null)} action={cancel} error={error} />}
   </>;
@@ -201,7 +218,7 @@ function Messages() {
   const [draft, setDraft] = useState('');
   const [unread, setUnread] = useState({ teachers: 0, students: 0 });
   const [error, setError] = useState('');
-  const [notice, setNotice] = useState('');
+  const [sending, setSending] = useState(false);
   async function loadContacts(kind = audience, currentId = selectedId) {
     try {
       const list = kind === 'students' ? await adminApi.studentThreads() : await adminApi.teacherThreads();
@@ -216,55 +233,63 @@ function Messages() {
     } catch (loadError) { setError(errorText(loadError, 'Could not load messages. Refresh and try again.')); }
   }
   useEffect(() => { loadContacts(); }, []);
+  useEffect(() => {
+    const timer = window.setInterval(() => { loadContacts(audience, selectedId); }, 5000);
+    return () => window.clearInterval(timer);
+  }, [audience, selectedId]);
   function switchAudience(kind) {
-    setAudience(kind); setSelectedId(''); setConversation(null); setDraft(''); loadContacts(kind, '');
+    setAudience(kind); setSelectedId(''); setConversation(null); setDraft(''); setSearch(''); loadContacts(kind, '');
   }
   function openConversation(id) {
     setSelectedId(id); setDraft(''); loadContacts(audience, id);
   }
-  async function send(event) {
-    event.preventDefault();
+  async function send() {
+    if (sending || !draft.trim() || !selectedId) return;
+    setSending(true);
     try {
-      if (!draft.trim()) return setError('Write a message before sending.');
-      const result = audience === 'students'
-        ? await adminApi.sendStudent({ student: selectedId, body: draft })
-        : await adminApi.sendTeacher({ teacher: selectedId, body: draft });
+      if (audience === 'students') await adminApi.sendStudent({ student: selectedId, body: draft });
+      else await adminApi.sendTeacher({ teacher: selectedId, body: draft });
       setDraft('');
-      setNotice(result.message || 'Message sent.');
       await loadContacts(audience, selectedId);
     } catch (sendError) { setError(errorText(sendError, 'Could not send this message. Check the message and try again.')); }
+    finally { setSending(false); }
   }
   const contactKey = audience === 'students' ? 'student' : 'teacher';
-  const visible = contacts.filter((thread) => `${thread[contactKey].name} ${thread[contactKey].email} ${thread.last?.body || ''}`.toLowerCase().includes(search.toLowerCase()));
+  const visible = contacts
+    .filter((thread) => `${thread[contactKey].name} ${thread[contactKey].email} ${thread.last?.body || ''}`.toLowerCase().includes(search.toLowerCase()))
+    .map((thread) => ({
+      id: thread[contactKey].id,
+      name: thread[contactKey].name,
+      preview: thread.last ? `${thread.last.from === 'admin' ? 'You: ' : ''}${thread.last.body}` : 'No messages yet',
+      at: thread.last?.at,
+      unread: thread.unread,
+      detail: thread[contactKey].email
+    }));
   const peer = conversation?.[contactKey];
   return <>
     <PageHead title="Messages" subtitle="Private, one-to-one conversations with teachers and students." />
     {error && <div className="alert" role="alert">{error}</div>}
-    {notice && <div className="alert" role="status">{notice}</div>}
-    <div className="tabs" role="tablist" aria-label="Message recipients">
-      <button role="tab" aria-selected={audience === 'teachers'} className={audience === 'teachers' ? 'on' : ''} onClick={() => switchAudience('teachers')}>Teachers {unread.teachers ? <span className="pill wn">{unread.teachers}</span> : ''}</button>
-      <button role="tab" aria-selected={audience === 'students'} className={audience === 'students' ? 'on' : ''} onClick={() => switchAudience('students')}>Students {unread.students ? <span className="pill wn">{unread.students}</span> : ''}</button>
-    </div>
-    <div className="grid conversation-layout">
-      <section className="card"><div className="ch"><div><h2>{audience === 'students' ? 'Students' : 'Teachers'}</h2><p className="note">Only you and the selected contact can see the conversation.</p></div></div>
-        <label className="sr-only" htmlFor="message-search">Search contacts</label><input id="message-search" placeholder="Search contacts…" value={search} onChange={(event) => setSearch(event.target.value)} />
-        <div className="msg-contact-list">{visible.map((thread) => {
-          const contact = thread[contactKey];
-          return <button className={`msg-contact ${contact.id === selectedId ? 'on' : ''}`} key={contact.id} onClick={() => openConversation(contact.id)}>
-            <span className="av">{contact.name.split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase()}</span>
-            <span className="grow"><b>{contact.name}</b><span className="preview">{thread.last ? `${thread.last.from === 'admin' ? 'You: ' : ''}${thread.last.body}` : 'No messages yet · start a conversation'}</span></span>
-            {thread.unread > 0 && <span className="ub">{thread.unread}</span>}
-          </button>;
-        })}{!visible.length && <p className="empty">{contacts.length ? 'No contacts match your search.' : 'No conversations available.'}</p>}</div>
-      </section>
-      <section className="card">
-        {peer ? <>
-          <div className="ch"><span className="av">{peer.name.split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase()}</span><div><h2>{peer.name}</h2><span className="note">{peer.email} · {audience === 'students' ? peer.status : peer.active ? 'Active teacher' : 'Inactive teacher'}</span></div></div>
-          <div className="msg-thread">{conversation.messages.map((message) => <div className={`msg-bubble ${message.from === 'admin' ? 'me' : ''}`} key={message.id}><p>{message.body}</p><small>{new Date(message.at).toLocaleString()}</small></div>)}{!conversation.messages.length && <p className="empty">Start a private conversation with this {contactKey}.</p>}</div>
-          <form className="msg-composer" onSubmit={send}><label className="sr-only" htmlFor="admin-message-reply">Message to {peer.name}</label><textarea id="admin-message-reply" rows="2" maxLength="2000" placeholder="Write a private message…" value={draft} onChange={(event) => setDraft(event.target.value)} /><button className="p">Send</button></form>
-        </> : <div className="empty empty-spacious">Select a {contactKey} to read or start a private conversation.</div>}
-      </section>
-    </div>
+    <ChatPanel
+      contacts={visible}
+      selectedId={selectedId}
+      onSelect={openConversation}
+      search={search}
+      onSearch={setSearch}
+      title={peer?.name}
+      subtitle={peer ? `${peer.email} · ${audience === 'students' ? peer.status : peer.active ? 'Active teacher' : 'Inactive teacher'}` : ''}
+      messages={(conversation?.messages || []).map((message) => ({ id: message.id, body: message.body, at: message.at, mine: message.from === 'admin' }))}
+      emptyList={contacts.length ? 'No contacts match your search.' : 'No conversations available.'}
+      emptyThread={`Select a ${contactKey} to read or start a private conversation.`}
+      draft={draft}
+      onDraft={setDraft}
+      onSend={send}
+      sending={sending}
+      onBack={() => { setSelectedId(''); setConversation(null); }}
+      tabs={<div className="tabs" role="tablist" aria-label="Message recipients">
+        <button type="button" role="tab" aria-selected={audience === 'teachers'} className={audience === 'teachers' ? 'on' : ''} onClick={() => switchAudience('teachers')}>Teachers {unread.teachers ? <span className="pill wn">{unread.teachers}</span> : ''}</button>
+        <button type="button" role="tab" aria-selected={audience === 'students'} className={audience === 'students' ? 'on' : ''} onClick={() => switchAudience('students')}>Students {unread.students ? <span className="pill wn">{unread.students}</span> : ''}</button>
+      </div>}
+    />
   </>;
 }
 

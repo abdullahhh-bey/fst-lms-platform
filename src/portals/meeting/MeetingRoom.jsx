@@ -2,21 +2,22 @@ import { Icon } from '../../components/Icon.jsx';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import LMS from '../../lib/lms.js';
 import { adminApi } from '../../lib/adminApi.js';
+import { teacherApi } from '../../lib/teacherApi.js';
+import { STAFF_LOGIN_PATH } from '../../lib/portalPath.js';
 import { Avatar, ConfirmDialog, ErrorBox, StatusPill, Toast } from '../../components/index.jsx';
 import '../admin/admin-base.css';
 import '../../styles/portal-design.css';
 import '../../styles/theme-pro.css';
 
 const formatTime = (value) => new Date(value).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-const BACK_TO_MEETINGS = { admin: '/admin?page=meetings', teacher: '/teacher?page=meetings', student: '/student' };
-const SIGN_IN = { teacher: '/teacher', student: '/student' };
+const BACK_TO_MEETINGS = { admin: '/admin/meetings', teacher: '/teacher/meetings', student: '/student/meetings' };
+const SIGN_IN = { teacher: STAFF_LOGIN_PATH, student: '/student/login', admin: STAFF_LOGIN_PATH };
 
-/** Read the room for the signed-in role. Admin uses the live API; teacher and student still use local meeting data. */
+/** Read the room for the signed-in role. Admin and teacher use live APIs; the student room still uses local meeting data. */
 async function loadRoom(role, meetingId) {
-  if (role === 'teacher') LMS.me();
   if (role === 'student') LMS.studentInbox();
   if (role === 'admin') return adminApi.meetingRoom(meetingId);
-  if (role === 'teacher') return LMS.teacherMeetingRoom(meetingId);
+  if (role === 'teacher') return teacherApi.meetingRoom(meetingId);
   if (role === 'student') return LMS.studentMeetingRoom(meetingId);
   throw new Error('This meeting link is invalid.');
 }
@@ -53,7 +54,7 @@ export default function MeetingRoom() {
         try { setInviteTeachers(await adminApi.teachers()); } catch { setInviteTeachers([]); }
       }
     } catch (error) {
-      if (error.status === 401) window.location.replace(role === 'admin' ? '/admin' : (SIGN_IN[role] || '/'));
+      if (error.status === 401) window.location.replace(SIGN_IN[role] || '/student/login');
       else setFatal(error.message || 'Could not open this meeting. Check the invitation and try again.');
     }
   }, [role, meetingId]);
@@ -61,17 +62,19 @@ export default function MeetingRoom() {
   useEffect(() => {
     document.title = 'Meeting · FutureSort LMS';
     refresh();
-    const onStorage = (event) => { if (role !== 'admin' && event.key === LMS.storeKey()) refresh(); };
+    const poll = role === 'teacher' ? window.setInterval(refresh, 4000) : 0;
+    const onStorage = (event) => { if (role === 'student' && event.key === LMS.storeKey()) refresh(); };
     const onPageHide = () => {
       if (dataRef.current?.meeting.status !== 'Live') return;
       try {
         if (role === 'admin') adminApi.leaveMeeting(meetingId).catch((error) => console.error('Could not record the meeting exit.', error));
-        else if (role === 'teacher' || role === 'student') LMS.meetingLeave(meetingId);
+        else if (role === 'teacher') teacherApi.leaveMeeting(meetingId).catch((error) => console.error('Could not record the meeting exit.', error));
+        else if (role === 'student') LMS.meetingLeave(meetingId);
       } catch (error) { console.error('Could not record the meeting exit.', error); }
     };
     window.addEventListener('storage', onStorage);
     window.addEventListener('pagehide', onPageHide);
-    return () => { window.removeEventListener('storage', onStorage); window.removeEventListener('pagehide', onPageHide); };
+    return () => { window.clearInterval(poll); window.removeEventListener('storage', onStorage); window.removeEventListener('pagehide', onPageHide); };
   }, [refresh, role, meetingId]);
 
   async function act(call, success) {
@@ -89,19 +92,19 @@ export default function MeetingRoom() {
   const isAdmin = role === 'admin';
   const isTeacher = role === 'teacher';
   const isStudent = role === 'student';
-  const owner = isTeacher && meeting.organizerId === LMS.session()?.ref;
+  const owner = isTeacher && meeting.organizerRole === 'teacher' && meeting.organizerId && meeting.organizerId !== '00000000-0000-0000-0000-000000000000';
   const inRoom = (person) => (person.sessions || []).some((entry) => !entry.leftAt);
   const active = data.participants.some((person) => person.role === role && inRoom(person));
   const requests = data.requests || [];
 
-  const start = () => act(() => (isAdmin ? adminApi.startMeeting(meetingId) : LMS.teacherStartMeeting(meetingId)), 'Meeting is live.');
-  const join = () => act(() => (isAdmin ? adminApi.joinMeeting(meetingId) : isTeacher ? LMS.teacherJoinMeeting(meetingId) : LMS.studentJoinMeeting(meetingId)), 'You joined the meeting.');
-  const requestJoin = () => act(() => LMS.teacherRequestMeetingJoin(meetingId), 'Join request sent. Wait for Admin to admit you.');
-  const leave = () => act(() => (isAdmin ? adminApi.leaveMeeting(meetingId) : LMS.meetingLeave(meetingId)), 'You left the meeting.');
+  const start = () => act(() => (isAdmin ? adminApi.startMeeting(meetingId) : teacherApi.startMeeting(meetingId)), 'Meeting is live.');
+  const join = () => act(() => (isAdmin ? adminApi.joinMeeting(meetingId) : isTeacher ? teacherApi.joinMeeting(meetingId) : LMS.studentJoinMeeting(meetingId)), 'You joined the meeting.');
+  const requestJoin = () => act(() => teacherApi.requestJoin(meetingId), 'Join request sent. Wait for Admin to admit you.');
+  const leave = () => act(() => (isAdmin ? adminApi.leaveMeeting(meetingId) : isTeacher ? teacherApi.leaveMeeting(meetingId) : LMS.meetingLeave(meetingId)), 'You left the meeting.');
   const end = () => setConfirmEnd(true);
   const confirmEndMeeting = () => {
     setConfirmEnd(false);
-    act(() => (isAdmin ? adminApi.endMeeting(meetingId) : LMS.teacherEndMeeting(meetingId)), 'Meeting ended.');
+    act(() => (isAdmin ? adminApi.endMeeting(meetingId) : teacherApi.endMeeting(meetingId)), 'Meeting ended.');
   };
   const admit = (teacher) => act(() => adminApi.admitTeacher(meetingId, teacher), 'Teacher admitted. They can now join.');
 

@@ -1,24 +1,28 @@
-import { React, useEffect, useState, Icon, LMS, toggleTheme, Avatar, Breadcrumbs, ConfirmDialog, CountUp, Empty, FormField, Modal, PageHead, SearchInput, Skeleton, Tabs, BrandPanel, CommandPalette, PortalMenus, errorText, pageNames, routes, navRoutes, today, esc } from './shared.jsx';
+import { React, useEffect, useState, Icon, PageHead, Skeleton, errorText, today } from './shared.jsx';
+import { teacherApi } from '../../../lib/teacherApi.js';
 
 function Dashboard({ go }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   useEffect(() => {
-    try {
-      setData({
-        ...LMS.dashboard(),
-        meetings: LMS.meetings(),
-        assignmentQueue: LMS.myAssignments().filter((item) => item.toGrade > 0),
-        quizQueue: LMS.myQuizzes().filter((item) => item.pending > 0)
-      });
-    } catch (loadError) {
-      setError(errorText(loadError, 'Could not load your dashboard.'));
-    }
+    let live = true;
+    Promise.all([teacherApi.dashboard(), teacherApi.meetings(), teacherApi.assignments(), teacherApi.quizzes()])
+      .then(([dashboard, meetings, assignments, quizzes]) => {
+        if (!live) return;
+        setData({
+          ...dashboard,
+          meetings,
+          assignmentQueue: assignments.filter((item) => item.toGrade > 0),
+          quizQueue: quizzes.filter((item) => item.pending > 0)
+        });
+      })
+      .catch((loadError) => { if (live) setError(errorText(loadError, 'Could not load your dashboard.')); });
+    return () => { live = false; };
   }, []);
   if (!data) return error ? <><PageHead title="Dashboard unavailable" subtitle={error} /><div className="alert" role="alert">{error}</div></> : <Skeleton lines={5} label="Loading teacher dashboard" />;
   const { kpis } = data;
   const firstName = data.teacher.name.replace(/^(Dr|Prof)\.?\s/, '').split(' ')[0];
-  const todayMeetings = data.meetings.filter((meeting) => meeting.date === today() && meeting.status !== 'Ended' && meeting.status !== 'Cancelled');
+  const todayMeetings = data.meetings.filter((meeting) => meeting.date === today() && meeting.status !== 'Ended' && meeting.status !== 'Cancelled' && meeting.status !== 'Completed');
   const reviewQueue = [
     ...data.assignmentQueue.map((item) => ({ id: item.id, kind: 'assignment', title: item.title, module: item.sectionName, count: item.toGrade })),
     ...data.quizQueue.map((item) => ({ id: item.id, kind: 'quiz', title: item.title, module: item.sectionName, count: item.pending }))

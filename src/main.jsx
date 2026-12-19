@@ -1,6 +1,6 @@
 import React, { Suspense, lazy } from 'react';
 import { createRoot } from 'react-dom/client';
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import './styles/design-tokens.css';
 import './styles/ui.css';
 import '@fontsource/geist/400.css';
@@ -9,8 +9,10 @@ import '@fontsource/geist/600.css';
 import '@fontsource/geist/700.css';
 import { initTheme } from './lib/theme.js';
 import Home from './pages/Home.jsx';
+import StaffLogin from './pages/StaffLogin.jsx';
 import { PageLoader } from './components/Spinner.jsx';
 import NotFound from './pages/NotFound.jsx';
+import { STAFF_LOGIN_PATH } from './lib/portalPath.js';
 
 initTheme();
 
@@ -27,8 +29,13 @@ createRoot(document.getElementById('root')).render(
     <Suspense fallback={<PageLoader />}>
       <Routes>
         <Route path="/" element={<Home />} />
+        <Route path="/login" element={<Navigate to="/student/login" replace />} />
+        <Route path={STAFF_LOGIN_PATH} element={<StaffLogin />} />
+        <Route path="/admin" element={<AdminApp />} />
         <Route path="/admin/*" element={<AdminApp />} />
+        <Route path="/teacher" element={<TeacherApp />} />
         <Route path="/teacher/*" element={<TeacherApp />} />
+        <Route path="/student" element={<StudentApp />} />
         <Route path="/student/*" element={<StudentApp />} />
         <Route path="/meeting" element={<MeetingRoom />} />
         {import.meta.env.DEV && Design && <Route path="/design" element={<Design />} />}

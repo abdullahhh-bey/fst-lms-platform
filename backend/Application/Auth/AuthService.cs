@@ -7,7 +7,7 @@ public sealed class AuthService
     private const string InvalidLogin = "Email or password is incorrect, or the account is inactive.";
     private const string InvalidReset = "This reset link is invalid or has expired.";
     private const string MailUnavailable = "Password reset email is not available right now. Try again later.";
-    private static readonly HashSet<string> Portals = new(StringComparer.Ordinal) { "student", "teacher", "admin" };
+    private static readonly HashSet<string> Portals = new(StringComparer.Ordinal) { "student", "teacher", "admin", "staff" };
 
     private readonly IAccountDirectory _accounts;
     private readonly IPasswordHasher _passwords;
@@ -61,7 +61,7 @@ public sealed class AuthService
         _guard.RecordSuccess(normalized);
         var now = _clock.UtcNow;
         var hours = Math.Clamp(_options.SessionHours, 1, 24);
-        if (selected == "admin") hours = Math.Min(hours, 4);
+        if (account.Role == "admin") hours = Math.Min(hours, 4);
         var expires = now.AddHours(hours);
         var token = _tokens.Create();
         await _accounts.CreateSessionAsync(account.AccountId, _tokens.Hash(token), expires, cancellationToken);
@@ -173,7 +173,14 @@ public sealed class AuthService
 
     private static bool CanEnter(AccountRecord account, string portal)
     {
-        if (!account.Active || !string.Equals(account.Role, portal, StringComparison.Ordinal)) return false;
+        if (!account.Active) return false;
+        if (portal == "staff")
+        {
+            if (account.Role == "admin") return !string.IsNullOrWhiteSpace(account.AdminRole);
+            if (account.Role == "teacher") return account.TeacherActive == true;
+            return false;
+        }
+        if (!string.Equals(account.Role, portal, StringComparison.Ordinal)) return false;
         return portal switch
         {
             "student" => account.StudentStatus == "Active",

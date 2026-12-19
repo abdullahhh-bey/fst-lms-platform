@@ -125,6 +125,12 @@ public sealed class AccountDirectory : IAccountDirectory
     public Task<bool> EmailTakenAsync(string email, CancellationToken cancellationToken) =>
         _db.Accounts.AnyAsync(account => account.Email.ToLower() == email, cancellationToken);
 
+    public Task<TeacherAccountRef?> FindTeacherAccountAsync(Guid teacherId, CancellationToken cancellationToken) =>
+        _db.Teachers.AsNoTracking()
+            .Where(teacher => teacher.Id == teacherId)
+            .Select(teacher => new TeacherAccountRef(teacher.Id, teacher.AccountId, teacher.Name))
+            .FirstOrDefaultAsync(cancellationToken);
+
     public async Task<CreatedAccount> CreateTeacherAccountAsync(
         string email,
         string passwordHash,

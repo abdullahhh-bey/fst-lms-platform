@@ -1,4 +1,4 @@
-import { React, useState, Icon, LMS, toggleTheme, Avatar, Breadcrumbs, ConfirmDialog, CountUp, Empty, FormField, Modal, PageHead, SearchInput, Skeleton, Tabs, BrandPanel, CommandPalette, PortalMenus, errorText, pageNames, routes, navRoutes, today, esc } from './shared.jsx';
+import { React, useState, Icon, FormField, BrandPanel } from './shared.jsx';
 import { authApi } from '../../../lib/authApi.js';
 
 function SignIn({ onSignedIn }) {
@@ -27,7 +27,6 @@ function SignIn({ onSignedIn }) {
         return;
       }
       signedIn = true;
-      LMS.establishTeacherSession(user.email, user.name);
       onSignedIn();
     } catch (loginError) {
       if (signedIn) await authApi.logout().catch(() => {});

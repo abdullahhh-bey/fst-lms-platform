@@ -82,6 +82,20 @@ public sealed class AccountAdminService
         return created;
     }
 
+    public async Task SetTeacherPasswordAsync(string? rawToken, Guid teacherId, string? password, string? confirmPassword, CancellationToken cancellationToken)
+    {
+        var admin = await RequireAdminAsync(rawToken, cancellationToken);
+        var errors = new Dictionary<string, string>();
+        RequirePassword(password, confirmPassword, errors);
+        if (errors.Count > 0) throw new AppException(422, "Check the new password and try again.", errors);
+
+        var teacher = await _accounts.FindTeacherAccountAsync(teacherId, cancellationToken)
+            ?? throw new AppException(404, "Teacher not found.");
+        var hash = await _passwords.HashAsync(password!, cancellationToken);
+        await _accounts.ChangePasswordAsync(teacher.AccountId, "", hash, DateTimeOffset.UtcNow, cancellationToken);
+        await _accounts.WriteActivityAsync(admin.Id, $"Changed password for teacher {teacher.Name}", cancellationToken);
+    }
+
     private void RequireMail()
     {
         if (!_email.IsConfigured)
@@ -90,7 +104,7 @@ public sealed class AccountAdminService
 
     private async Task SendWelcomeAsync(CreatedAccount created, string password, string role, CancellationToken cancellationToken)
     {
-        var portal = $"{_options.FrontendBaseUrl.TrimEnd('/')}/{(role == "teacher" ? "teacher" : "student")}";
+        var portal = $"{_options.FrontendBaseUrl.TrimEnd('/')}/{(role == "teacher" ? "staff-7f3c9a1e6b2d84" : "student/login")}";
         try
         {
             await _mail.SendAndWaitAsync(new WelcomeMail(created.Email, created.Name, password, portal, role), cancellationToken);

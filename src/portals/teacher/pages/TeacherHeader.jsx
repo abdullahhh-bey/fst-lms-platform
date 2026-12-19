@@ -1,4 +1,4 @@
-import { React, useEffect, useState, Icon, LMS, toggleTheme, Avatar, Breadcrumbs, ConfirmDialog, CountUp, Empty, FormField, Modal, PageHead, SearchInput, Skeleton, Tabs, BrandPanel, CommandPalette, PortalMenus, errorText, pageNames, routes, navRoutes, today, esc } from './shared.jsx';
+import { Icon, CommandPalette, PortalMenus } from './shared.jsx';
 
 function Header({ teacher, page, onSignOut, onTheme, sidebarCollapsed, isMobile, mobileOpen, onToggleMobile, onToggleSidebar, commandPages, commandItems, commandError, notifications, notificationError, go }) {
   return (
@@ -8,7 +8,7 @@ function Header({ teacher, page, onSignOut, onTheme, sidebarCollapsed, isMobile,
       </button>
       <CommandPalette pages={commandPages} items={commandItems} onNavigate={go} error={commandError} showTrigger={page !== 'dashboard'} />
       <PortalMenus name={teacher?.name} email={teacher?.email} notifications={notifications} notificationError={notificationError}
-        onNavigate={go} onTheme={onTheme} onSignOut={onSignOut} />
+        onNavigate={go} profilePage="profile" onTheme={onTheme} onSignOut={onSignOut} />
     </div>
   );
 }

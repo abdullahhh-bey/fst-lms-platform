@@ -14,6 +14,8 @@ import { NotifyProvider } from './notify.jsx';
 import SignIn from './pages/SignIn.jsx';
 import ResetPassword from './pages/ResetPassword.jsx';
 import { authApi } from '../../lib/authApi.js';
+import { readStudentLocation, replaceUrl, sendTo, studentHref } from '../../lib/portalPath.js';
+import { PageLoader } from '../../components/Spinner.jsx';
 import Dashboard from './pages/Dashboard.jsx';
 import { Courses, CourseModules, ModuleDetail } from './pages/Courses.jsx';
 import { Assignments, AssignmentDetail } from './pages/Assignments.jsx';
@@ -40,9 +42,8 @@ const navGroups = [
 ];
 
 const readUrl = () => {
-  const params = new URLSearchParams(window.location.search);
-  const value = params.get('page');
-  return { page: routes.includes(value) ? value : 'dashboard', id: params.get('id') || '' };
+  const next = readStudentLocation(routes);
+  return { page: next.page, id: next.id };
 };
 
 function StudentApp() {
@@ -121,30 +122,48 @@ function StudentApp() {
   }, [auth.student, renderKey]);
 
   useEffect(() => {
-    document.title = auth.student ? `${pageNames[page] || 'Student'} · FutureSort LMS` : 'Sign in · FutureSort LMS';
+    document.title = auth.student ? `${pageNames[page] || 'Student'} · FutureSort LMS` : 'Student sign in · FutureSort LMS';
     window.scrollTo({ top: 0, behavior: 'instant' });
   }, [page, itemId, auth.student]);
 
+  useEffect(() => {
+    if (!auth.student) return;
+    replaceUrl(studentHref(page, { id: itemId }));
+  }, [auth.student, page, itemId]);
   function go(next, params = {}) {
     setRoute({ page: next, id: params.id || '' });
-    window.history.pushState({}, '', `?${new URLSearchParams({ page: next, ...params })}`);
+    window.history.pushState({}, '', studentHref(next, params));
   }
   function signOut() {
     void authApi.logout().catch(() => {});
     LMS.logout();
     setAuth({ student: null, error: '' });
-    window.history.replaceState({}, '', window.location.pathname);
+    sendTo('/student/login');
     setRoute({ page: 'dashboard', id: '' });
   }
   function signIn() {
-    try { setAuth({ student: LMS.studentDashboard().student, error: '' }); }
-    catch (error) { setAuth({ student: null, error: error.message || 'Could not load your account.' }); }
+    try {
+      setAuth({ student: LMS.studentDashboard().student, error: '' });
+      setRoute({ page: 'dashboard', id: '' });
+      window.history.replaceState({}, '', '/student');
+    } catch (error) { setAuth({ student: null, error: error.message || 'Could not load your account.' }); }
   }
 
-  if (window.location.pathname.replace(/\/+$/, '').endsWith('/reset-password')) return <NotifyProvider><ResetPassword /></NotifyProvider>;
-  if (!ready) return <main className="student-fatal"><p className="note">Checking your sign-in…</p></main>;
+  const path = window.location.pathname.replace(/\/+$/, '');
+  if (path.endsWith('/reset-password')) return <NotifyProvider><ResetPassword /></NotifyProvider>;
+  if (!ready) return <PageLoader label="Checking your sign-in" />;
   if (auth.error) return <main className="student-fatal"><section className="card err" role="alert">{auth.error}</section></main>;
-  if (!auth.student) return <NotifyProvider><SignIn onSignedIn={signIn} /></NotifyProvider>;
+  if (!auth.student) {
+    if (path !== '/student/login') {
+      sendTo('/student/login');
+      return <PageLoader label="Opening sign in" />;
+    }
+    return <NotifyProvider><SignIn onSignedIn={signIn} /></NotifyProvider>;
+  }
+  if (path === '/student/login') {
+    sendTo('/student');
+    return <PageLoader label="Opening your dashboard" />;
+  }
 
   const activeNav = parentOf[page] || page;
   const commandPages = navGroups.flatMap((group) => group.items.map(([item, icon]) => ({
@@ -166,7 +185,7 @@ function StudentApp() {
         <nav aria-label="Student navigation">
           {navGroups.map((group) => <div className="student-nav-group" key={group.label}>
             <span className="student-nav-label student-sidebar-label">{group.label}</span>
-            {group.items.map(([item, icon]) => <a key={item} href={`?page=${item}`} title={pageNames[item]} aria-label={pageNames[item]} className={activeNav === item ? 'on' : ''} aria-current={activeNav === item ? 'page' : undefined} onClick={(event) => { event.preventDefault(); go(item); }}>
+            {group.items.map(([item, icon]) => <a key={item} href={studentHref(item)} title={pageNames[item]} aria-label={pageNames[item]} className={activeNav === item ? 'on' : ''} aria-current={activeNav === item ? 'page' : undefined} onClick={(event) => { event.preventDefault(); go(item); }}>
               <Icon name={icon} className="i" aria-hidden="true" /><span className="student-sidebar-label">{pageNames[item]}</span>
               {item === 'messages' && unread > 0 && <span className="student-badge" aria-label={`${unread} unread`}>{unread}</span>}
             </a>)}
@@ -207,7 +226,7 @@ function StudentApp() {
         {[
           ['dashboard', 'Home', 'dashboard'], ['courses', 'Courses', 'menu_book'], ['assignments', 'Tasks', 'assignment'],
           ['calendar', 'Calendar', 'calendar_month'], ['profile', 'Profile', 'manage_accounts']
-        ].map(([item, label, icon]) => <a key={item} href={`?page=${item}`} aria-current={activeNav === item ? 'page' : undefined}
+        ].map(([item, label, icon]) => <a key={item} href={studentHref(item)} aria-current={activeNav === item ? 'page' : undefined}
           className={activeNav === item ? 'on' : ''} onClick={(event) => { event.preventDefault(); go(item); }}>
           <Icon name={icon} className="i" aria-hidden="true" /><span>{label}</span>
         </a>)}

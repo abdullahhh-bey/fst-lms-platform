@@ -396,7 +396,7 @@ export function QuizDetail({ quizId, go }) {
   if (error && !data) return <><PageHead title="Quiz unavailable" subtitle={error} action={<button onClick={() => go('quizzes')}>Back to quizzes</button>} /><ErrorBox title="" message={error} /></>;
   if (!data) return <Skeleton lines={5} label="Loading quiz" />;
 
-  const crumbs = <Breadcrumbs items={[{ label: 'Quizzes', href: '?page=quizzes', onClick: (event) => { event.preventDefault(); go('quizzes'); } }, { label: data.title }]} />;
+  const crumbs = <Breadcrumbs items={[{ label: 'Quizzes', href: '/student/quizzes', onClick: (event) => { event.preventDefault(); go('quizzes'); } }, { label: data.title }]} />;
   const head = <PageHead breadcrumbs={crumbs} title={data.title} subtitle={`${data.sectionName} · ${data.mins} minutes · ${data.marks} points · 1 attempt`} action={<button onClick={() => go('quizzes')}>Back to quizzes</button>} />;
   if (data.attempt?.status === 'submitted') return <>{head}<QuizResult data={data} go={go} /></>;
   if (!running) return <>{head}

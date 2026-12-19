@@ -353,6 +353,8 @@ function establishTeacherSession(email,name){
   if(!t&&address){
     t={id:uid('t'),on:1,fid:'#FAC-API',name:String(name||address).trim()||address,role:'Instructor',spec:'',email:String(email).trim(),type:'Full-time'};
     D.teachers.push(t);commit();
+  }else if(t&&name){
+    t.name=String(name).trim()||t.name;commit();
   }
   if(!t||!t.on)fail(401,'Email or password is incorrect, or the account is inactive.');
   sessionStorage.setItem(SKEY,JSON.stringify({role:'teacher',ref:t.id,exp:Date.now()+TTL}));
@@ -360,6 +362,13 @@ function establishTeacherSession(email,name){
 }
 const logout=()=>sessionStorage.removeItem(SKEY);
 function session(){try{const s=JSON.parse(sessionStorage.getItem(SKEY)||'null');return s&&s.exp>Date.now()?s:null}catch(e){return null}}
+function updateOwnProfile(i){
+  const t=me(),e={};
+  const name=str(i?.name,120,'name',e),spec=str(i?.spec,120,'spec',e);
+  if(Object.keys(e).length)bad(e);
+  t.name=name;t.spec=spec;commit();
+  return pub(t);
+}
 function me(){                                    /* runs at the top of EVERY teacher endpoint */
   const s=session();if(!s||s.role!=='teacher')fail(401,'Please sign in.');
   fresh();const t=D.teachers.find(x=>x.id===s.ref);
@@ -1717,7 +1726,7 @@ function postAnnouncement(i){
   if(Object.keys(e).length)bad(e);
   const a={id:uid('ta'),teacher:t.id,section:s.id,subj,msg,t:Date.now()};D.tann.unshift(a);commit();return a;
 }
-return{ApiError,adminAdvancedSettings,adminSetFormField,adminAddFormField,adminRemoveFormField,adminInviteAdmin,adminSetAdminRole,adminRemoveAdmin,adminRevealApiKey,adminRegenerateApiKey,adminSetWebhook,adminResetSettings,login,logout,session,me,dashboard,section,createLesson,updateLesson,moveLesson,deleteLesson,addMaterial,deleteMaterial,createAssignment,updateAssignment,deleteAssignment,assignment,gradeSubmission,
+return{ApiError,adminAdvancedSettings,adminSetFormField,adminAddFormField,adminRemoveFormField,adminInviteAdmin,adminSetAdminRole,adminRemoveAdmin,adminRevealApiKey,adminRegenerateApiKey,adminSetWebhook,adminResetSettings,login,logout,session,me,updateOwnProfile,dashboard,section,createLesson,updateLesson,moveLesson,deleteLesson,addMaterial,deleteMaterial,createAssignment,updateAssignment,deleteAssignment,assignment,gradeSubmission,
   createQuiz,updateQuiz,deleteQuiz,setQuizStatus,quiz,saveQuestion,deleteQuestion,attempt,gradeAnswer,postAnnouncement,classes,myAssignments,myQuizzes,myAnnouncements,meetings,createMeeting,createModuleMeeting,teacherStartMeeting,teacherMeetingRoom,teacherRequestMeetingJoin,teacherJoinMeeting,teacherEndMeeting,studentMeetings,studentJoinMeeting,studentMeetingRoom,meetingLeave,adminMeetings,adminMeetingOptions,adminDashboard,adminBatches,adminBatch,adminCourse,adminCreateBatch,adminUpdateBatch,adminDeleteBatch,adminCreateCourse,adminUpdateCourse,adminDeleteCourse,adminStudents,adminStudent,adminCreateStudent,adminUpdateStudent,adminApproveStudent,adminDeleteStudent,adminTeachers,adminCreateTeacher,adminUpdateTeacher,adminSetTeacherActive,adminModules,adminModule,adminCreateModule,adminUpdateModule,adminAssignModuleTeacher,adminEnrollModule,adminUnenrollModule,adminDeleteModule,adminSessions,adminScheduleSession,adminDeleteSession,adminAnnouncements,adminCreateAnnouncement,adminDemos,adminSetDemoStatus,adminDemoSessions,adminCreateDemoSession,adminCancelDemoSession,adminConvertDemo,adminInvoices,adminCreateInvoice,adminSetInvoiceStatus,adminSettings,adminUpdateSetting,adminActivityLog,adminCreateMeeting,adminStartMeeting,adminMeetingRoom,adminJoinMeeting,adminLeaveMeeting,adminInviteTeacher,adminAdmitTeacher,adminEndMeeting,adminCancelMeeting,adminMeetingHistory,attendance,attendanceHistory,saveAttendance,conversations,conversation,sendMessage,unreadQueries,teacherAdminInbox,teacherAdminConversation,sendAdminMessage,adminConversations,adminConversation,adminSendMessage,adminUnreadMessages,adminStudentConversations,adminStudentConversation,adminSendStudentMessage,adminUnreadStudentMessages,studentLogin,establishStudentSession,establishTeacherSession,studentInbox,studentConversation,studentSend,studentModules,studentAssignments,studentAssignment,studentSubmitAssignment,studentQuizzes,studentQuiz,studentStartQuiz,studentSaveAnswer,studentSaveScratch,studentExpireQuiz,studentSubmitQuiz,studentAnnouncements,studentAttendance,studentDashboard,studentUpdateProfile,studentChangePassword,demoTeachers:()=>{fresh();return D.teachers.filter(t=>t.on).map(pub)},demoStudents:()=>{fresh();return D.students.filter(s=>s.status==='Active').map(s=>({id:s.id,name:s.name,email:s.email}))},storeKey:()=>STORE_KEY};
 })();
 
