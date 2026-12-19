@@ -1,17 +1,19 @@
-import { React, useEffect, useState, Icon, LMS, ErrorBox, PageHead, Skeleton } from './shared.jsx';
+import { React, useEffect, useState, Icon, ErrorBox, PageHead, Skeleton, errorText } from './shared.jsx';
+import { adminApi } from '../../../lib/adminApi.js';
 
 function Dashboard({ go }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   useEffect(() => {
-    try {
-      setData({
-        ...LMS.adminDashboard(),
-        invoices: LMS.adminInvoices(),
-        activity: LMS.adminActivityLog().slice(0, 6)
-      });
-    }
-    catch (loadError) { setError(loadError.message || 'Could not load the dashboard. Refresh and try again.'); }
+    let live = true;
+    Promise.all([adminApi.dashboard(), adminApi.invoices(), adminApi.activity()])
+      .then(([dashboard, invoices, activity]) => {
+        if (!live) return;
+        setData({ ...dashboard, invoices, activity: activity.slice(0, 6) });
+        setError('');
+      })
+      .catch((loadError) => { if (live) setError(errorText(loadError, 'Could not load the dashboard. Refresh and try again.')); });
+    return () => { live = false; };
   }, []);
   if (!data) return error ? <><PageHead title="Dashboard unavailable" subtitle={error} /><ErrorBox title="" message={error} /></> : <Skeleton lines={3} label="Loading dashboard" />;
   const collected = data.invoices.filter((invoice) => invoice.st === 'Paid').reduce((total, invoice) => total + (Number(invoice.amt) || 0), 0);
@@ -37,7 +39,7 @@ function Dashboard({ go }) {
       <section className="card tbl">
         <div className="ch"><h2>Recent registrations</h2><button className="l" onClick={() => go('students')}>View all</button></div>
         <table><thead><tr><th>Student</th><th>Email</th><th>Enrolled in</th><th>Date</th><th>Status</th></tr></thead><tbody>
-          {data.recent.map((student) => <tr key={student.id}><td><b>{student.name}</b></td><td className="note">{student.email}</td><td>{student.modules ? `${student.modules} module${student.modules === 1 ? '' : 's'}` : <span className="note">Not enrolled</span>}</td><td><time className="mono" dateTime={student.on}>{new Date(`${student.on}T00:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</time></td><td><span className={`pill ${student.status === 'Active' ? 'ok' : 'wn'}`}>{student.status}</span></td></tr>)}
+          {data.recent.map((student) => <tr key={student.id}><td><b>{student.name}</b></td><td className="note">{student.email}</td><td>{student.modules ? `${student.modules} module${student.modules === 1 ? '' : 's'}` : <span className="note">Not enrolled</span>}</td><td><time className="mono" dateTime={student.on}>{student.on ? new Date(`${student.on}T00:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : '—'}</time></td><td><span className={`pill ${student.status === 'Active' ? 'ok' : 'wn'}`}>{student.status}</span></td></tr>)}
           {!data.recent.length && <tr><td colSpan="5" className="empty">No student registrations yet.</td></tr>}
         </tbody></table>
       </section>

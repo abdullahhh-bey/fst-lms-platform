@@ -226,6 +226,19 @@ a.sp-row:hover .sp-row-arrow{color:var(--ac)}
 .admin-activity-row small{font-variant-numeric:tabular-nums}
 
 .admin-portal-root .admin-nav a.admin-nav-link{transition:background-color var(--dur-fast) var(--ease),color var(--dur-fast) var(--ease)}
+.admin-portal-root .admin-auth{display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,440px);align-items:center;gap:24px;width:min(100%,1100px);min-height:100vh;margin:0 auto;padding:28px}
+.admin-portal-root .admin-auth .auth-card{padding:0;overflow:hidden}
+.admin-portal-root .admin-auth .auth-card>div,.admin-portal-root .admin-auth .auth-card>form{padding:20px}
+.admin-portal-root .admin-auth .auth-card>div:first-child{border-bottom:1px solid var(--ol)}
+.admin-portal-root .admin-auth h1{margin:8px 0 6px;font-size:26px}
+.admin-portal-root .admin-auth-body{display:grid;gap:14px}
+.admin-portal-root .admin-password-wrap{position:relative}
+.admin-portal-root .admin-password-wrap input{padding-right:48px}
+.admin-portal-root .admin-password-toggle{position:absolute;top:50%;right:4px;width:36px;height:36px;min-height:36px;padding:0;transform:translateY(-50%);border:0;background:transparent}
+.admin-portal-root .admin-caps{display:flex;align-items:center;gap:6px;margin:0}
+.admin-portal-root .admin-auth-status{margin:0;padding:48px 24px;text-align:center;color:var(--mut)}
+.admin-portal-root .admin-password-form{display:grid;gap:12px;max-width:420px;margin-top:16px}
+@media(max-width:800px){.admin-portal-root .admin-auth{grid-template-columns:minmax(0,1fr);width:min(100%,520px)}.admin-portal-root .admin-auth .auth-brand-panel{min-height:240px}}
 
 @media(max-width:640px){
   .admin-portal-root .admin-sidebar .sidebar-label,

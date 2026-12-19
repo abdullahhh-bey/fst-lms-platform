@@ -1,6 +1,7 @@
 import { Icon } from '../../components/Icon.jsx';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import LMS from '../../lib/lms.js';
+import { adminApi } from '../../lib/adminApi.js';
 import { Avatar, ConfirmDialog, ErrorBox, StatusPill, Toast } from '../../components/index.jsx';
 import '../admin/admin-base.css';
 import '../../styles/portal-design.css';
@@ -10,11 +11,11 @@ const formatTime = (value) => new Date(value).toLocaleTimeString(undefined, { ho
 const BACK_TO_MEETINGS = { admin: '/admin?page=meetings', teacher: '/teacher?page=meetings', student: '/student' };
 const SIGN_IN = { teacher: '/teacher', student: '/student' };
 
-/** Read the room for the signed-in role. Throws ApiError (401/404...) like the real endpoint would. */
-function loadRoom(role, meetingId) {
+/** Read the room for the signed-in role. Admin uses the live API; teacher and student still use local meeting data. */
+async function loadRoom(role, meetingId) {
   if (role === 'teacher') LMS.me();
   if (role === 'student') LMS.studentInbox();
-  if (role === 'admin') return LMS.adminMeetingRoom(meetingId);
+  if (role === 'admin') return adminApi.meetingRoom(meetingId);
   if (role === 'teacher') return LMS.teacherMeetingRoom(meetingId);
   if (role === 'student') return LMS.studentMeetingRoom(meetingId);
   throw new Error('This meeting link is invalid.');
@@ -38,17 +39,21 @@ export default function MeetingRoom() {
   const [actionError, setActionError] = useState('');
   const [toast, setToast] = useState('');
   const [invitee, setInvitee] = useState('');
+  const [inviteTeachers, setInviteTeachers] = useState([]);
   const [confirmEnd, setConfirmEnd] = useState(false);
   const dataRef = useRef(null);
   const dismissToast = useCallback(() => setToast(''), []);
 
-  const refresh = useCallback(() => {
+  const refresh = useCallback(async () => {
     try {
-      const next = loadRoom(role, meetingId);
+      const next = await loadRoom(role, meetingId);
       dataRef.current = next;
       setData(next); setActionError(''); setFatal('');
+      if (role === 'admin') {
+        try { setInviteTeachers(await adminApi.teachers()); } catch { setInviteTeachers([]); }
+      }
     } catch (error) {
-      if (error.status === 401 && SIGN_IN[role]) window.location.replace(SIGN_IN[role]);
+      if (error.status === 401) window.location.replace(role === 'admin' ? '/admin' : (SIGN_IN[role] || '/'));
       else setFatal(error.message || 'Could not open this meeting. Check the invitation and try again.');
     }
   }, [role, meetingId]);
@@ -56,12 +61,11 @@ export default function MeetingRoom() {
   useEffect(() => {
     document.title = 'Meeting · FutureSort LMS';
     refresh();
-    const onStorage = (event) => { if (event.key === LMS.storeKey()) refresh(); };
-    // Record the exit if the tab is closed while the meeting is live.
+    const onStorage = (event) => { if (role !== 'admin' && event.key === LMS.storeKey()) refresh(); };
     const onPageHide = () => {
       if (dataRef.current?.meeting.status !== 'Live') return;
       try {
-        if (role === 'admin') LMS.adminLeaveMeeting(meetingId);
+        if (role === 'admin') adminApi.leaveMeeting(meetingId).catch((error) => console.error('Could not record the meeting exit.', error));
         else if (role === 'teacher' || role === 'student') LMS.meetingLeave(meetingId);
       } catch (error) { console.error('Could not record the meeting exit.', error); }
     };
@@ -70,11 +74,10 @@ export default function MeetingRoom() {
     return () => { window.removeEventListener('storage', onStorage); window.removeEventListener('pagehide', onPageHide); };
   }, [refresh, role, meetingId]);
 
-  function act(call, success) {
+  async function act(call, success) {
     try {
-      const result = call();
-      if (result && typeof result.then === 'function') { result.catch((error) => setActionError(error.message || 'The meeting action failed.')); return; }
-      refresh();
+      await call();
+      await refresh();
       if (success) setToast(success);
     } catch (error) { setActionError(error.message || 'The meeting action failed. Refresh and try again.'); }
   }
@@ -87,26 +90,26 @@ export default function MeetingRoom() {
   const isTeacher = role === 'teacher';
   const isStudent = role === 'student';
   const owner = isTeacher && meeting.organizerId === LMS.session()?.ref;
-  const inRoom = (person) => person.sessions.some((entry) => !entry.leftAt);
+  const inRoom = (person) => (person.sessions || []).some((entry) => !entry.leftAt);
   const active = data.participants.some((person) => person.role === role && inRoom(person));
   const requests = data.requests || [];
 
-  const start = () => act(() => (isAdmin ? LMS.adminStartMeeting(meetingId) : LMS.teacherStartMeeting(meetingId)), 'Meeting is live.');
-  const join = () => act(() => (isAdmin ? LMS.adminJoinMeeting(meetingId) : isTeacher ? LMS.teacherJoinMeeting(meetingId) : LMS.studentJoinMeeting(meetingId)), 'You joined the meeting.');
+  const start = () => act(() => (isAdmin ? adminApi.startMeeting(meetingId) : LMS.teacherStartMeeting(meetingId)), 'Meeting is live.');
+  const join = () => act(() => (isAdmin ? adminApi.joinMeeting(meetingId) : isTeacher ? LMS.teacherJoinMeeting(meetingId) : LMS.studentJoinMeeting(meetingId)), 'You joined the meeting.');
   const requestJoin = () => act(() => LMS.teacherRequestMeetingJoin(meetingId), 'Join request sent. Wait for Admin to admit you.');
-  const leave = () => act(() => (isAdmin ? LMS.adminLeaveMeeting(meetingId) : LMS.meetingLeave(meetingId)), 'You left the meeting.');
+  const leave = () => act(() => (isAdmin ? adminApi.leaveMeeting(meetingId) : LMS.meetingLeave(meetingId)), 'You left the meeting.');
   const end = () => setConfirmEnd(true);
   const confirmEndMeeting = () => {
     setConfirmEnd(false);
-    act(() => (isAdmin ? LMS.adminEndMeeting(meetingId) : LMS.teacherEndMeeting(meetingId)), 'Meeting ended.');
+    act(() => (isAdmin ? adminApi.endMeeting(meetingId) : LMS.teacherEndMeeting(meetingId)), 'Meeting ended.');
   };
-  const admit = (teacher) => act(() => LMS.adminAdmitTeacher({ meeting: meetingId, teacher }), 'Teacher admitted. They can now join.');
+  const admit = (teacher) => act(() => adminApi.admitTeacher(meetingId, teacher), 'Teacher admitted. They can now join.');
 
   const inviteOptions = isAdmin && meeting.status === 'Live'
-    ? LMS.demoTeachers().filter((teacher) => teacher.id !== meeting.organizerId && !data.invitedTeacherIds?.includes(teacher.id))
+    ? inviteTeachers.filter((teacher) => teacher.active && !data.invitedTeacherIds?.includes(teacher.id))
     : [];
   const selectedInvitee = inviteOptions.some((teacher) => teacher.id === invitee) ? invitee : inviteOptions[0]?.id || '';
-  const invite = () => { if (selectedInvitee) act(() => LMS.adminInviteTeacher({ meeting: meetingId, teacher: selectedInvitee }), 'Invitation sent in Messages.'); };
+  const invite = () => { if (selectedInvitee) act(() => adminApi.inviteTeacher(meetingId, selectedInvitee), 'Invitation sent in Messages.'); };
 
   const leaveButton = <button onClick={leave}>Leave room</button>;
   let controls = null;
@@ -149,7 +152,7 @@ export default function MeetingRoom() {
       <div className="room-people">
         {data.participants.length === 0
           ? <div className="room-empty">No participants have joined yet.</div>
-          : data.participants.map((person, index) => <Person key={`${person.role}-${person.name}-${index}`} name={person.name} sub={`${person.role} · ${inRoom(person) ? 'In room' : 'Left'}`} time={formatTime(person.sessions[person.sessions.length - 1].joinedAt)} />)}
+          : data.participants.map((person, index) => <Person key={`${person.role}-${person.name}-${index}`} name={person.name} sub={`${person.role} · ${inRoom(person) ? 'In room' : 'Left'}`} time={person.sessions?.length ? formatTime(person.sessions[person.sessions.length - 1].joinedAt) : ''} />)}
       </div>
     </section>
 

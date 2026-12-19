@@ -1,6 +1,7 @@
 import { Icon } from '../../../components/Icon.jsx';
 import React, { useState } from 'react';
 import LMS from '../../../lib/lms.js';
+import { authApi } from '../../../lib/authApi.js';
 import { Avatar, FormField, PageHead } from '../../../components/index.jsx';
 import { getThemeMode, setThemeMode } from '../../../lib/theme.js';
 import { errorText, store } from '../helpers.js';
@@ -53,16 +54,17 @@ export function Profile({ student, onProfile }) {
     setPrefs(next); store.set('prefs', next);
   }
 
-  function savePassword(event) {
+  async function savePassword(event) {
     event.preventDefault();
     const errors = {};
     if (!pw.current) errors.current = 'Enter your current password.';
-    if (pw.next.length < 8) errors.next = 'Use at least 8 characters.';
+    if (pw.next.length < 8 || !/[A-Z]/.test(pw.next) || !/[a-z]/.test(pw.next) || !/\d/.test(pw.next)) errors.next = 'Use 8 to 128 characters with an uppercase letter, a lowercase letter, and a number.';
+    if (pw.next && pw.next === pw.current) errors.next = 'Choose a password different from your current one.';
     if (pw.confirm !== pw.next) errors.confirm = 'The two passwords do not match.';
     setPwErrors(errors);
     if (Object.keys(errors).length) return;
     try {
-      LMS.studentChangePassword({ current: pw.current, next: pw.next });
+      await authApi.changePassword(pw.current, pw.next, pw.confirm);
       setPw({ current: '', next: '', confirm: '' });
       notify('Password changed. Use it the next time you sign in.');
     } catch (saveError) {
@@ -87,7 +89,7 @@ export function Profile({ student, onProfile }) {
       <SectionCard title="Change password">
         <form className="student-pad student-stack" onSubmit={savePassword} noValidate>
           <FormField id="pw-current" label="Current password" required error={pwErrors.current}><input type={show ? 'text' : 'password'} autoComplete="current-password" value={pw.current} onChange={(event) => setPw({ ...pw, current: event.target.value })} /></FormField>
-          <FormField id="pw-next" label="New password" required error={pwErrors.next} hint="At least 8 characters. Mix upper and lower case, numbers or symbols."><input type={show ? 'text' : 'password'} autoComplete="new-password" value={pw.next} onChange={(event) => setPw({ ...pw, next: event.target.value })} /></FormField>
+          <FormField id="pw-next" label="New password" required error={pwErrors.next} hint="8 to 128 characters, with an uppercase letter, a lowercase letter, and a number."><input type={show ? 'text' : 'password'} autoComplete="new-password" value={pw.next} onChange={(event) => setPw({ ...pw, next: event.target.value })} /></FormField>
           {pw.next && <div className={`student-strength level-${level}`} role="status"><span /><span /><span /><span /><small>{STRENGTH_LABEL[level]}</small></div>}
           <FormField id="pw-confirm" label="Confirm new password" required error={pwErrors.confirm}><input type={show ? 'text' : 'password'} autoComplete="new-password" value={pw.confirm} onChange={(event) => setPw({ ...pw, confirm: event.target.value })} /></FormField>
           <label className="student-check"><input type="checkbox" checked={show} onChange={(event) => setShow(event.target.checked)} />Show passwords</label>

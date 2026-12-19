@@ -12,6 +12,8 @@ import './student-pages.css';
 import '../../styles/theme-pro.css';
 import { NotifyProvider } from './notify.jsx';
 import SignIn from './pages/SignIn.jsx';
+import ResetPassword from './pages/ResetPassword.jsx';
+import { authApi } from '../../lib/authApi.js';
 import Dashboard from './pages/Dashboard.jsx';
 import { Courses, CourseModules, ModuleDetail } from './pages/Courses.jsx';
 import { Assignments, AssignmentDetail } from './pages/Assignments.jsx';
@@ -44,14 +46,8 @@ const readUrl = () => {
 };
 
 function StudentApp() {
-  const [auth, setAuth] = useState(() => {
-    if (LMS.session()?.role !== 'student') return { student: null, error: '' };
-    try { return { student: LMS.studentDashboard().student, error: '' }; }
-    catch (error) {
-      if (error.status === 401) { LMS.logout(); return { student: null, error: '' }; }
-      return { student: null, error: error.message || 'Could not load your account.' };
-    }
-  });
+  const [auth, setAuth] = useState({ student: null, error: '' });
+  const [ready, setReady] = useState(false);
   const [route, setRoute] = useState(readUrl);
   const [renderKey, setRenderKey] = useState(0);
   const [unread, setUnread] = useState(0);
@@ -59,6 +55,28 @@ function StudentApp() {
   const [commandItems, setCommandItems] = useState([]);
   const [commandError, setCommandError] = useState('');
   const { page, id: itemId } = route;
+
+  useEffect(() => {
+    let live = true;
+    authApi.me()
+      .then((user) => {
+        if (!live) return;
+        if (user?.role !== 'student') {
+          LMS.logout();
+          setAuth({ student: null, error: '' });
+          return;
+        }
+        LMS.establishStudentSession(user.email, user.name);
+        setAuth({ student: LMS.studentDashboard().student, error: '' });
+      })
+      .catch(() => {
+        if (!live) return;
+        LMS.logout();
+        setAuth({ student: null, error: '' });
+      })
+      .finally(() => { if (live) setReady(true); });
+    return () => { live = false; };
+  }, []);
 
   useEffect(() => {
     const onPopState = () => setRoute(readUrl());
@@ -103,15 +121,16 @@ function StudentApp() {
   }, [auth.student, renderKey]);
 
   useEffect(() => {
-    document.title = `${pageNames[page] || 'Student'} · FutureSort LMS`;
+    document.title = auth.student ? `${pageNames[page] || 'Student'} · FutureSort LMS` : 'Sign in · FutureSort LMS';
     window.scrollTo({ top: 0, behavior: 'instant' });
-  }, [page, itemId]);
+  }, [page, itemId, auth.student]);
 
   function go(next, params = {}) {
     setRoute({ page: next, id: params.id || '' });
     window.history.pushState({}, '', `?${new URLSearchParams({ page: next, ...params })}`);
   }
   function signOut() {
+    void authApi.logout().catch(() => {});
     LMS.logout();
     setAuth({ student: null, error: '' });
     window.history.replaceState({}, '', window.location.pathname);
@@ -122,6 +141,8 @@ function StudentApp() {
     catch (error) { setAuth({ student: null, error: error.message || 'Could not load your account.' }); }
   }
 
+  if (window.location.pathname.replace(/\/+$/, '').endsWith('/reset-password')) return <NotifyProvider><ResetPassword /></NotifyProvider>;
+  if (!ready) return <main className="student-fatal"><p className="note">Checking your sign-in…</p></main>;
   if (auth.error) return <main className="student-fatal"><section className="card err" role="alert">{auth.error}</section></main>;
   if (!auth.student) return <NotifyProvider><SignIn onSignedIn={signIn} /></NotifyProvider>;
 
