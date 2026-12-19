@@ -11,6 +11,8 @@ function Demos({ go }) {
   const [search, setSearch] = useState('');
   const [convert, setConvert] = useState(null);
   const [moduleId, setModuleId] = useState('');
+  const [convertPassword, setConvertPassword] = useState('');
+  const [convertConfirm, setConvertConfirm] = useState('');
   const [showSession, setShowSession] = useState(false);
   const [sessionForm, setSessionForm] = useState({ title: '', date: today(), time: '18:00', cap: '30', lead: '', room: '', link: '' });
   const [confirm, setConfirm] = useState(null);
@@ -27,10 +29,21 @@ function Demos({ go }) {
     try { LMS.adminSetDemoStatus(id, value); refresh(); }
     catch (actionError) { setError(errorText(actionError, 'Could not update this registration.')); }
   }
-  function enroll(event) {
+  async function enroll(event) {
     event.preventDefault();
-    try { const student = LMS.adminConvertDemo(convert.id, moduleId); setConvert(null); refresh(); setError(''); }
-    catch (convertError) { setError(errorText(convertError, 'Could not convert this registration. Check for duplicate email or module capacity.')); }
+    if (convertPassword.length < 8 || convertPassword.length > 128 || !/[A-Z]/.test(convertPassword) || !/[a-z]/.test(convertPassword) || !/\d/.test(convertPassword)) {
+      setError('Use 8 to 128 characters with an uppercase letter, a lowercase letter, and a number.');
+      return;
+    }
+    if (convertPassword !== convertConfirm) { setError('The two passwords do not match.'); return; }
+    try {
+      await authApi.createStudent({
+        name: convert.name, email: convert.email, password: convertPassword, confirmPassword: convertConfirm,
+        track: convert.track || '', status: 'Active'
+      });
+      LMS.adminConvertDemo(convert.id, moduleId);
+      setConvert(null); setConvertPassword(''); setConvertConfirm(''); refresh(); setError('');
+    } catch (convertError) { setError(errorText(convertError, 'Could not convert this registration. Check for duplicate email or module capacity.')); }
   }
   function createSession(event) {
     event.preventDefault();
@@ -56,7 +69,7 @@ function Demos({ go }) {
     <section className="card tbl"><div className="ch"><h2>Registration queue</h2><input aria-label="Search registrations" placeholder="Search registrations…" value={search} onChange={(event) => setSearch(event.target.value)} /></div><table><thead><tr><th>Registrant</th><th>Email / phone</th><th>Track</th><th>Experience</th><th>Registered</th><th>Status</th><th>Actions</th></tr></thead><tbody>
       {filtered.map((item) => <tr key={item.id}><td><b>{item.name}</b></td><td>{item.email}<div className="note">{item.phone || '—'}</div></td><td>{item.track}</td><td>{item.exp}</td><td className="mono">{item.on}</td><td><span className="pill">{item.status}</span></td><td><div className="btns">
         {item.status === 'Pending' && <><button className="p" onClick={() => status(item.id, 'Approved')}>Approve</button><button onClick={() => status(item.id, 'Contacted')}>Contact</button><button className="d" onClick={() => status(item.id, 'Rejected')}>Reject</button></>}
-        {item.status === 'Approved' && <button className="p" onClick={() => { setConvert(item); setError(''); }}>Add as student</button>}
+        {item.status === 'Approved' && <button className="p" onClick={() => { setConvert(item); setConvertPassword(''); setConvertConfirm(''); setError(''); }}>Add as student</button>}
         {item.status === 'Contacted' && <button className="p" onClick={() => status(item.id, 'Approved')}>Approve</button>}
         {['Rejected', 'Enrolled'].includes(item.status) && <button onClick={() => status(item.id, 'Pending')}>Reopen</button>}
       </div></td></tr>)}
@@ -69,6 +82,9 @@ function Demos({ go }) {
     {convert && <Modal onClose={() => setConvert(null)}><form className="mb" role="dialog" aria-modal="true" aria-label="Add as student" onSubmit={enroll}>
       <h2>Add as student</h2><p>{convert.name} ({convert.email}) will become an active student.</p>
       <label htmlFor="demo-module">Module (optional)</label><select id="demo-module" value={moduleId} onChange={(event) => setModuleId(event.target.value)}><option value="">Do not enroll yet</option>{modules.map((module) => <option value={module.id} key={module.id}>{module.courseName} · {module.name}</option>)}</select>
+      <label htmlFor="demo-password">Initial password</label><input id="demo-password" type="password" autoComplete="new-password" required value={convertPassword} onChange={(event) => setConvertPassword(event.target.value)} />
+      <label htmlFor="demo-confirm">Confirm password</label><input id="demo-confirm" type="password" autoComplete="new-password" required value={convertConfirm} onChange={(event) => setConvertConfirm(event.target.value)} />
+      <p className="note">Use 8 to 128 characters with an uppercase letter, a lowercase letter, and a number. The student uses this password to sign in.</p>
       {error && <p className="err" role="alert">{error}</p>}
       <div className="btns justify-end"><button type="button" onClick={() => setConvert(null)}>Cancel</button><button className="p">Add student</button></div>
     </form></Modal>}

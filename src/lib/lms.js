@@ -346,9 +346,14 @@ function login(email,pw){
   sessionStorage.setItem(SKEY,JSON.stringify({role:'teacher',ref:t.id,exp:Date.now()+TTL}));
   return pub(t);
 }
-function establishTeacherSession(email){
+function establishTeacherSession(email,name){
   fresh();
-  const t=D.teachers.find(x=>x.email.toLowerCase()===String(email||'').trim().toLowerCase());
+  const address=String(email||'').trim().toLowerCase();
+  let t=D.teachers.find(x=>x.email.toLowerCase()===address);
+  if(!t&&address){
+    t={id:uid('t'),on:1,fid:'#FAC-API',name:String(name||address).trim()||address,role:'Instructor',spec:'',email:String(email).trim(),type:'Full-time'};
+    D.teachers.push(t);commit();
+  }
   if(!t||!t.on)fail(401,'Email or password is incorrect, or the account is inactive.');
   sessionStorage.setItem(SKEY,JSON.stringify({role:'teacher',ref:t.id,exp:Date.now()+TTL}));
   return pub(t);
@@ -1417,8 +1422,15 @@ function studentLogin(email,pw){
   if(!s||s.status!=='Active'||pw!==(s.pw||DEMO_PW_S))fail(401,'Email or password is incorrect, or the account is inactive.');
   sessionStorage.setItem(SKEY,JSON.stringify({role:'student',ref:s.id,exp:Date.now()+TTL}));return{id:s.id,name:s.name};
 }
-function establishStudentSession(email){
-  fresh();const s=D.students.find(x=>x.email.toLowerCase()===String(email||'').trim().toLowerCase());
+function establishStudentSession(email,name){
+  fresh();
+  const address=String(email||'').trim().toLowerCase();
+  let s=D.students.find(x=>x.email.toLowerCase()===address);
+  if(!s&&address){
+    const maxId=Math.max(841,...D.students.map(student=>Number(String(student.id).match(/(\d+)$/)?.[1])||0));
+    s={id:'FS-2025-'+(maxId+1),name:String(name||address).trim()||address,email:String(email).trim(),status:'Active',att:100,trk:'',on:iso(0)};
+    D.students.push(s);commit();
+  }
   if(!s||s.status!=='Active')fail(401,'Email or password is incorrect, or the account is inactive.');
   sessionStorage.setItem(SKEY,JSON.stringify({role:'student',ref:s.id,exp:Date.now()+TTL}));return{id:s.id,name:s.name};
 }

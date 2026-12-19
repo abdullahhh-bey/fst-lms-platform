@@ -85,7 +85,7 @@ function SignIn({ onSignedIn }) {
         return;
       }
       signedIn = true;
-      LMS.establishStudentSession(user.email);
+      LMS.establishStudentSession(user.email, user.name);
       onSignedIn();
     } catch (loginError) {
       if (signedIn) await authApi.logout().catch(() => {});

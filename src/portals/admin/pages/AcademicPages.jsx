@@ -1,4 +1,8 @@
 import { React, useEffect, useState, Icon, LMS, toggleTheme, Avatar, ConfirmDialog, ConfirmAction, CountUp, ErrorBox, Modal, PageHead, Skeleton, AreaChart, Sparkline, CommandPalette, PortalMenus, errorText, pageNames, routes, navGroups, pageGroups, today, monthlySeries } from './shared.jsx';
+import { authApi } from '../../../lib/authApi.js';
+
+const passwordRule = 'Use 8 to 128 characters with an uppercase letter, a lowercase letter, and a number.';
+const passwordOk = (value) => value.length >= 8 && value.length <= 128 && /[A-Z]/.test(value) && /[a-z]/.test(value) && /\d/.test(value);
 
 function BatchForm({ batch, onClose, onSave }) {
   const [form, setForm] = useState(() => batch ? { ...batch } : { num: String(Math.max(0, ...LMS.adminBatches().map((item) => item.num)) + 1), name: '', desc: '', start: '', status: 'Upcoming' });
@@ -43,14 +47,21 @@ function CourseForm({ course, onClose, onSave }) {
 }
 
 function StudentForm({ student, onClose, onSave }) {
-  const [form, setForm] = useState(() => student ? { name: student.name, email: student.email, trk: student.track || '', status: student.status, att: String(student.attendance) } : { name: '', email: '', trk: '', status: 'Active', att: '100' });
+  const [form, setForm] = useState(() => student ? { name: student.name, email: student.email, trk: student.track || '', status: student.status, att: String(student.attendance) } : { name: '', email: '', trk: '', status: 'Active', att: '100', password: '', confirmPassword: '' });
   const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
   function update(event) { setForm((current) => ({ ...current, [event.target.name]: event.target.value })); }
-  function submit(event) {
+  async function submit(event) {
     event.preventDefault();
     setError('');
-    try { onSave(form); onClose(); }
+    if (!student) {
+      if (!passwordOk(form.password)) { setError(passwordRule); return; }
+      if (form.password !== form.confirmPassword) { setError('The two passwords do not match.'); return; }
+    }
+    setSaving(true);
+    try { await onSave(form); onClose(); }
     catch (saveError) { setError(errorText(saveError, 'Could not save this student. Check the details and try again.')); }
+    finally { setSaving(false); }
   }
   return <Modal onClose={onClose}><form className="mb" role="dialog" aria-modal="true" aria-label={student ? 'Edit student' : 'Add student'} onSubmit={submit}>
     <h2>{student ? 'Edit student' : 'Add student'}</h2>
@@ -58,9 +69,14 @@ function StudentForm({ student, onClose, onSave }) {
     <label htmlFor="student-email">Email</label><input id="student-email" name="email" type="email" maxLength="254" required value={form.email} onChange={update} />
     <label htmlFor="student-track">Learning track</label><input id="student-track" name="trk" maxLength="120" value={form.trk} onChange={update} />
     <label htmlFor="student-status">Status</label><select id="student-status" name="status" value={form.status} onChange={update}><option>Active</option><option>Pending Fee</option><option>Pending Verification</option><option>On Leave</option><option>Graduated</option></select>
+    {!student && <>
+      <label htmlFor="student-password">Initial password</label><input id="student-password" name="password" type="password" autoComplete="new-password" required value={form.password} onChange={update} />
+      <label htmlFor="student-confirm">Confirm password</label><input id="student-confirm" name="confirmPassword" type="password" autoComplete="new-password" required value={form.confirmPassword} onChange={update} />
+      <p className="note">{passwordRule} The student uses this password to sign in.</p>
+    </>}
     {student && <><label htmlFor="student-attendance">Attendance (%)</label><input id="student-attendance" name="att" type="number" min="0" max="100" required value={form.att} onChange={update} /></>}
     {error && <p className="err" role="alert">{error}</p>}
-    <div className="btns justify-end mt-4"><button type="button" onClick={onClose}>Cancel</button><button className="p">{student ? 'Save changes' : 'Add student'}</button></div>
+    <div className="btns justify-end mt-4"><button type="button" onClick={onClose}>Cancel</button><button className="p" disabled={saving}>{student ? 'Save changes' : 'Add student'}</button></div>
   </form></Modal>;
 }
 
@@ -152,7 +168,7 @@ function StudentProfile({ studentId, onClose, onEdit, go }) {
     </div>}
 
     <div className="btns sp-foot">
-      <span className="note">Credential emails are not connected in this demo.</span>
+      <span className="note">The student signs in with the initial password set when the account was created.</span>
       {student && onEdit && <button type="button" onClick={() => onEdit(student)}><Icon name="edit" className="i" aria-hidden="true" />Edit student</button>}
       <button type="button" className="p" onClick={onClose}>Done</button>
     </div>
@@ -160,14 +176,21 @@ function StudentProfile({ studentId, onClose, onEdit, go }) {
 }
 
 function TeacherForm({ teacher, onClose, onSave }) {
-  const [form, setForm] = useState(() => teacher ? { ...teacher } : { name: '', email: '', role: 'Instructor', spec: '', type: 'Full-time' });
+  const [form, setForm] = useState(() => teacher ? { ...teacher } : { name: '', email: '', role: 'Instructor', spec: '', type: 'Full-time', password: '', confirmPassword: '' });
   const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
   function update(event) { setForm((current) => ({ ...current, [event.target.name]: event.target.value })); }
-  function submit(event) {
+  async function submit(event) {
     event.preventDefault();
     setError('');
-    try { onSave(form); onClose(); }
+    if (!teacher) {
+      if (!passwordOk(form.password)) { setError(passwordRule); return; }
+      if (form.password !== form.confirmPassword) { setError('The two passwords do not match.'); return; }
+    }
+    setSaving(true);
+    try { await onSave(form); onClose(); }
     catch (saveError) { setError(errorText(saveError, 'Could not save this teacher. Check the details and try again.')); }
+    finally { setSaving(false); }
   }
   return <Modal onClose={onClose}><form className="mb" role="dialog" aria-modal="true" aria-label={teacher ? 'Edit teacher' : 'Add teacher'} onSubmit={submit}>
     <h2>{teacher ? 'Edit teacher' : 'Add new teacher'}</h2>
@@ -176,8 +199,13 @@ function TeacherForm({ teacher, onClose, onSave }) {
     <label htmlFor="teacher-role">Role</label><input id="teacher-role" name="role" maxLength="100" required value={form.role} onChange={update} />
     <label htmlFor="teacher-spec">Specialization</label><input id="teacher-spec" name="spec" maxLength="120" required value={form.spec} onChange={update} />
     <label htmlFor="teacher-type">Type</label><select id="teacher-type" name="type" value={form.type} onChange={update}><option>Full-time</option><option>Visiting</option></select>
+    {!teacher && <>
+      <label htmlFor="teacher-password">Initial password</label><input id="teacher-password" name="password" type="password" autoComplete="new-password" required value={form.password} onChange={update} />
+      <label htmlFor="teacher-confirm">Confirm password</label><input id="teacher-confirm" name="confirmPassword" type="password" autoComplete="new-password" required value={form.confirmPassword} onChange={update} />
+      <p className="note">{passwordRule} The teacher uses this password to sign in.</p>
+    </>}
     {error && <p className="err" role="alert">{error}</p>}
-    <div className="btns justify-end mt-4"><button type="button" onClick={onClose}>Cancel</button><button className="p">{teacher ? 'Save changes' : 'Add teacher'}</button></div>
+    <div className="btns justify-end mt-4"><button type="button" onClick={onClose}>Cancel</button><button className="p" disabled={saving}>{teacher ? 'Save changes' : 'Add teacher'}</button></div>
   </form></Modal>;
 }
 
@@ -221,9 +249,15 @@ function Teachers({ go }) {
   const coverage = teachers.reduce((count, teacher) => count + teacher.modules.length, 0);
   const weekEnd = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
   const thisWeek = sessions.filter((session) => session.date >= today() && session.date <= weekEnd).length;
-  const saveTeacher = (form) => {
+  const saveTeacher = async (form) => {
     if (editing) LMS.adminUpdateTeacher(editing.id, form);
-    else LMS.adminCreateTeacher(form);
+    else {
+      await authApi.createTeacher({
+        name: form.name, email: form.email, password: form.password, confirmPassword: form.confirmPassword,
+        jobTitle: form.role, specialty: form.spec, employmentType: form.type
+      });
+      try { LMS.adminCreateTeacher(form); } catch { /* The portal record is created on first sign-in if this browser does not have it yet. */ }
+    }
     setEditing(null); setCreating(false); refresh();
   };
   function setActive() {
@@ -279,9 +313,15 @@ function Students({ go }) {
   const enrolled = (student) => student.modules.length > 0;
   const noModule = students.filter((student) => !enrolled(student)).length;
   const pending = students.filter((student) => student.status === 'Pending Verification').length;
-  function saveStudent(form) {
+  async function saveStudent(form) {
     if (editing) LMS.adminUpdateStudent(editing.id, form);
-    else LMS.adminCreateStudent(form);
+    else {
+      await authApi.createStudent({
+        name: form.name, email: form.email, password: form.password, confirmPassword: form.confirmPassword,
+        track: form.trk, status: form.status
+      });
+      try { LMS.adminCreateStudent(form); } catch { /* The portal record is created on first sign-in if this browser does not have it yet. */ }
+    }
     setEditing(null); setCreating(false); refresh();
   }
   function removeStudent() {

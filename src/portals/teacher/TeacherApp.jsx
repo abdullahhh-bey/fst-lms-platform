@@ -38,7 +38,7 @@ function TeacherApp() {
           setAuth({ teacher: null, error: '' });
           return;
         }
-        LMS.establishTeacherSession(user.email);
+        LMS.establishTeacherSession(user.email, user.name);
         setAuth({ teacher: LMS.me(), error: '' });
       })
       .catch(() => {

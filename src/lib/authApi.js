@@ -24,5 +24,7 @@ export const authApi = {
   forgotPassword: (email) => request('/api/auth/forgot-password', { body: { email } }),
   validateReset: (token) => request('/api/auth/reset-password', { method: 'GET', query: { token } }),
   resetPassword: (token, password, confirm) => request('/api/auth/reset-password', { body: { token, password, confirmPassword: confirm } }),
-  changePassword: (current, next, confirm) => request('/api/auth/change-password', { body: { current, next, confirm } })
+  changePassword: (current, next, confirm) => request('/api/auth/change-password', { body: { current, next, confirm } }),
+  createTeacher: (body) => request('/api/admin/teachers', { body }),
+  createStudent: (body) => request('/api/admin/students', { body })
 };

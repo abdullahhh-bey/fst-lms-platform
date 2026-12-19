@@ -66,7 +66,7 @@ function StudentApp() {
           setAuth({ student: null, error: '' });
           return;
         }
-        LMS.establishStudentSession(user.email);
+        LMS.establishStudentSession(user.email, user.name);
         setAuth({ student: LMS.studentDashboard().student, error: '' });
       })
       .catch(() => {
