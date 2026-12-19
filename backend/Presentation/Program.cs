@@ -14,7 +14,7 @@ builder.Services.AddLmsInfrastructure(builder.Configuration);
 builder.Services.AddCors(options => options.AddPolicy("frontend", policy => policy
     .WithOrigins("http://127.0.0.1:5173", "http://localhost:5173")
     .AllowAnyHeader()
-    .WithMethods("GET", "POST")
+    .WithMethods("GET", "POST", "PUT", "PATCH", "DELETE")
     .AllowCredentials()));
 builder.Services.AddRateLimiter(options =>
 {
@@ -27,7 +27,7 @@ builder.Services.AddRateLimiter(options =>
     };
     options.AddPolicy("login", httpContext => FixedWindow(httpContext, 20, TimeSpan.FromMinutes(1)));
     options.AddPolicy("forgot", httpContext => FixedWindow(httpContext, 5, TimeSpan.FromMinutes(15)));
-    options.AddPolicy("admin", httpContext => FixedWindow(httpContext, 30, TimeSpan.FromMinutes(1)));
+    options.AddPolicy("admin", httpContext => FixedWindow(httpContext, 180, TimeSpan.FromMinutes(1)));
 });
 
 var app = builder.Build();

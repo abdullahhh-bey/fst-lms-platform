@@ -4,8 +4,9 @@ namespace Data;
 
 public static class SchemaPatch
 {
-    public static Task ApplyAsync(LmsDbContext db, CancellationToken cancellationToken = default) =>
-        db.Database.ExecuteSqlRawAsync("""
+    public static async Task ApplyAsync(LmsDbContext db, CancellationToken cancellationToken = default)
+    {
+        await db.Database.ExecuteSqlRawAsync("""
             CREATE TABLE IF NOT EXISTS password_reset_tokens (
               id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
               account_id uuid NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
@@ -26,5 +27,21 @@ public static class SchemaPatch
               messages boolean NOT NULL DEFAULT true,
               classes boolean NOT NULL DEFAULT true
             );
+            INSERT INTO institution_settings (id)
+            VALUES (1)
+            ON CONFLICT (id) DO NOTHING;
+            INSERT INTO registration_form_fields (position, name, mode, removable)
+            SELECT 0, 'Full name', 'Required', false
+            WHERE NOT EXISTS (SELECT 1 FROM registration_form_fields);
+            INSERT INTO registration_form_fields (position, name, mode, removable)
+            SELECT 1, 'Email', 'Required', false
+            WHERE NOT EXISTS (SELECT 1 FROM registration_form_fields WHERE position = 1);
+            INSERT INTO registration_form_fields (position, name, mode, removable)
+            SELECT 2, 'Phone', 'Optional', false
+            WHERE NOT EXISTS (SELECT 1 FROM registration_form_fields WHERE position = 2);
+            INSERT INTO registration_form_fields (position, name, mode, removable)
+            SELECT 3, 'Track', 'Optional', false
+            WHERE NOT EXISTS (SELECT 1 FROM registration_form_fields WHERE position = 3);
             """, cancellationToken);
+    }
 }

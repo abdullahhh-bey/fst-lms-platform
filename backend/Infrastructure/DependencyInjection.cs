@@ -35,9 +35,13 @@ public static class DependencyInjection
         services.AddSingleton<IClock, SystemClock>();
         services.AddSingleton<ILoginGuard, MemoryLoginGuard>();
         services.AddSingleton<IEmailSender, SmtpEmailSender>();
+        services.AddSingleton<WelcomeMailQueue>();
+        services.AddSingleton<IWelcomeMailQueue>(provider => provider.GetRequiredService<WelcomeMailQueue>());
+        services.AddHostedService<WelcomeMailWorker>();
         services.AddScoped<IAccountDirectory, AccountDirectory>();
         services.AddScoped<AuthService>();
         services.AddScoped<AccountAdminService>();
+        services.AddScoped<AdminService>();
         services.AddScoped<AdminBootstrap>();
         return services;
     }

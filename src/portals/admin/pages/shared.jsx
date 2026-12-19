@@ -1,6 +1,5 @@
 import { Icon } from '../../../components/Icon.jsx';
 import React, { useEffect, useState } from 'react';
-import LMS from '../../../lib/lms.js';
 import { toggleTheme } from '../../../lib/theme.js';
 import { Avatar, ConfirmDialog, CountUp, ErrorBox, Modal, PageHead, Skeleton } from '../../../components/index.jsx';
 import { AreaChart, Sparkline } from '../../../components/charts.jsx';
@@ -72,4 +71,4 @@ function monthlySeries(items, dateField, valueOf = () => 1) {
 }
 
 
-export { React, useEffect, useState, Icon, LMS, toggleTheme, Avatar, ConfirmDialog, ConfirmAction, CountUp, ErrorBox, Modal, PageHead, Skeleton, AreaChart, Sparkline, CommandPalette, PortalMenus, errorText, pageNames, routes, navGroups, pageGroups, today, monthlySeries };
+export { React, useEffect, useState, Icon, toggleTheme, Avatar, ConfirmDialog, ConfirmAction, CountUp, ErrorBox, Modal, PageHead, Skeleton, AreaChart, Sparkline, CommandPalette, PortalMenus, errorText, pageNames, routes, navGroups, pageGroups, today, monthlySeries };

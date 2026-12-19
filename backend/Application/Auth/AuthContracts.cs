@@ -81,6 +81,14 @@ public interface IEmailSender
 {
     bool IsConfigured { get; }
     Task SendPasswordResetAsync(string toEmail, string toName, string resetUrl, TimeSpan lifetime, CancellationToken cancellationToken);
+    Task SendWelcomeAsync(string toEmail, string toName, string password, string portalUrl, string role, CancellationToken cancellationToken);
+}
+
+public sealed record WelcomeMail(string ToEmail, string ToName, string Password, string PortalUrl, string Role);
+
+public interface IWelcomeMailQueue
+{
+    Task SendAndWaitAsync(WelcomeMail mail, CancellationToken cancellationToken);
 }
 
 public interface IAccountDirectory

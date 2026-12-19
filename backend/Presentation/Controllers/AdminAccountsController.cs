@@ -21,7 +21,7 @@ public sealed class AdminAccountsController : ControllerBase
             Request.Cookies[SessionCookie.Name],
             new CreateTeacherAccount(body?.Name, body?.Email, body?.Password, body?.ConfirmPassword, body?.JobTitle, body?.Specialty, body?.EmploymentType),
             cancellationToken);
-        return Ok(created);
+        return Ok(new { id = created.Id, name = created.Name, email = created.Email, role = created.Role, code = created.Code, message = "Teacher created. The welcome email was sent." });
     }
 
     [HttpPost("students")]
@@ -31,7 +31,7 @@ public sealed class AdminAccountsController : ControllerBase
             Request.Cookies[SessionCookie.Name],
             new CreateStudentAccount(body?.Name, body?.Email, body?.Password, body?.ConfirmPassword, body?.Track, body?.Status),
             cancellationToken);
-        return Ok(created);
+        return Ok(new { id = created.Id, name = created.Name, email = created.Email, role = created.Role, code = created.Code, message = "Student created. The welcome email was sent." });
     }
 
     public sealed class CreateTeacherBody

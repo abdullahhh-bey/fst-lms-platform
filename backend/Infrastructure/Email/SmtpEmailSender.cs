@@ -72,4 +72,39 @@ public sealed class SmtpEmailSender : IEmailSender
             throw;
         }
     }
+
+    public async Task SendWelcomeAsync(string toEmail, string toName, string password, string portalUrl, string role, CancellationToken cancellationToken)
+    {
+        var smtp = _options.Value;
+        if (!IsConfigured) throw new InvalidOperationException("SMTP is not configured.");
+        var portal = role == "teacher" ? "Teacher" : "Student";
+        var message = new MimeMessage();
+        message.From.Add(new MailboxAddress(smtp.FromName, smtp.FromAddress));
+        message.To.Add(new MailboxAddress(toName, toEmail));
+        message.Subject = $"Your FutureSort {portal} account";
+        var encodedUrl = WebUtility.HtmlEncode(portalUrl);
+        var encodedEmail = WebUtility.HtmlEncode(toEmail);
+        var encodedPassword = WebUtility.HtmlEncode(password);
+        message.Body = new BodyBuilder
+        {
+            TextBody = $"Your FutureSort {portal} account is ready.\n\nEmail: {toEmail}\nInitial password: {password}\nSign in: {portalUrl}\n\nChange this password after you sign in. Do not share it.",
+            HtmlBody = $"<p>Your FutureSort {portal} account is ready.</p><p>Email: {encodedEmail}<br>Initial password: {encodedPassword}</p><p><a href=\"{encodedUrl}\">Open the {portal} portal</a></p><p>Change this password after you sign in. Do not share it.</p>"
+        }.ToMessageBody();
+
+        try
+        {
+            using var client = new SmtpClient { Timeout = 20000 };
+            var socket = smtp.UseStartTls ? SecureSocketOptions.StartTls : SecureSocketOptions.SslOnConnect;
+            await client.ConnectAsync(smtp.Host, smtp.Port, socket, cancellationToken);
+            if (!string.IsNullOrWhiteSpace(smtp.Username))
+                await client.AuthenticateAsync(smtp.Username, smtp.Password.Replace(" ", ""), cancellationToken);
+            await client.SendAsync(new SendRequest(message), cancellationToken);
+            await client.DisconnectAsync(true, cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Welcome email could not be sent.");
+            throw;
+        }
+    }
 }

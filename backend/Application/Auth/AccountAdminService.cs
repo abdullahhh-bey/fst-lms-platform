@@ -15,12 +15,24 @@ public sealed class AccountAdminService
     private readonly AuthService _auth;
     private readonly IAccountDirectory _accounts;
     private readonly IPasswordHasher _passwords;
+    private readonly IEmailSender _email;
+    private readonly IWelcomeMailQueue _mail;
+    private readonly AuthOptions _options;
 
-    public AccountAdminService(AuthService auth, IAccountDirectory accounts, IPasswordHasher passwords)
+    public AccountAdminService(
+        AuthService auth,
+        IAccountDirectory accounts,
+        IPasswordHasher passwords,
+        IEmailSender email,
+        IWelcomeMailQueue mail,
+        Microsoft.Extensions.Options.IOptions<AuthOptions> options)
     {
         _auth = auth;
         _accounts = accounts;
         _passwords = passwords;
+        _email = email;
+        _mail = mail;
+        _options = options.Value;
     }
 
     public async Task<CreatedAccount> CreateTeacherAsync(string? rawToken, CreateTeacherAccount input, CancellationToken cancellationToken)
@@ -38,10 +50,12 @@ public sealed class AccountAdminService
         if (errors.Count == 0 && await _accounts.EmailTakenAsync(email, cancellationToken))
             errors["email"] = "This email is already used.";
         if (errors.Count > 0) throw new AppException(422, "Check the teacher details and try again.", errors);
+        RequireMail();
 
         var hash = await _passwords.HashAsync(input.Password!, cancellationToken);
         var created = await _accounts.CreateTeacherAccountAsync(email, hash, name, jobTitle, specialty, employmentType, cancellationToken);
-        await _accounts.WriteActivityAsync(admin.Id, "Teacher account created", cancellationToken);
+        await SendWelcomeAsync(created, input.Password!, "teacher", cancellationToken);
+        await _accounts.WriteActivityAsync(admin.Id, "Teacher account created and welcome email sent", cancellationToken);
         return created;
     }
 
@@ -59,11 +73,32 @@ public sealed class AccountAdminService
         if (errors.Count == 0 && await _accounts.EmailTakenAsync(email, cancellationToken))
             errors["email"] = "This email is already used.";
         if (errors.Count > 0) throw new AppException(422, "Check the student details and try again.", errors);
+        RequireMail();
 
         var hash = await _passwords.HashAsync(input.Password!, cancellationToken);
         var created = await _accounts.CreateStudentAccountAsync(email, hash, name, track, status, cancellationToken);
-        await _accounts.WriteActivityAsync(admin.Id, "Student account created", cancellationToken);
+        await SendWelcomeAsync(created, input.Password!, "student", cancellationToken);
+        await _accounts.WriteActivityAsync(admin.Id, "Student account created and welcome email sent", cancellationToken);
         return created;
+    }
+
+    private void RequireMail()
+    {
+        if (!_email.IsConfigured)
+            throw new AppException(503, "Welcome email is not available right now. The account was not created.");
+    }
+
+    private async Task SendWelcomeAsync(CreatedAccount created, string password, string role, CancellationToken cancellationToken)
+    {
+        var portal = $"{_options.FrontendBaseUrl.TrimEnd('/')}/{(role == "teacher" ? "teacher" : "student")}";
+        try
+        {
+            await _mail.SendAndWaitAsync(new WelcomeMail(created.Email, created.Name, password, portal, role), cancellationToken);
+        }
+        catch (Exception)
+        {
+            throw new AppException(503, "The account was created, but the welcome email could not be sent. Share the sign-in details with them directly.");
+        }
     }
 
     private async Task<CurrentUser> RequireAdminAsync(string? rawToken, CancellationToken cancellationToken)

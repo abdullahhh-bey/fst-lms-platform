@@ -1,4 +1,4 @@
-async function request(path, { method = 'POST', body, query } = {}) {
+export async function request(path, { method = 'POST', body, query } = {}) {
   const url = query ? `${path}?${new URLSearchParams(query)}` : path;
   const response = await fetch(url, {
     method,
