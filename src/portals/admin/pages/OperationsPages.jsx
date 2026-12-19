@@ -1,4 +1,5 @@
 import { React, useEffect, useState, Icon, LMS, toggleTheme, Avatar, ConfirmDialog, ConfirmAction, CountUp, ErrorBox, Modal, PageHead, Skeleton, AreaChart, Sparkline, CommandPalette, PortalMenus, errorText, pageNames, routes, navGroups, pageGroups, today, monthlySeries } from './shared.jsx';
+import { authApi } from '../../../lib/authApi.js';
 
 const SETTINGS_TABS = ['General', 'Registration Form', 'Notifications', 'Admin Roles', 'API & Integrations'];
 
@@ -108,13 +109,62 @@ function Finance() {
   </>;
 }
 
+function AdminAccount() {
+  const [admin, setAdmin] = useState(null);
+  const [current, setCurrent] = useState('');
+  const [next, setNext] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    authApi.me().then(setAdmin).catch((loadError) => setError(loadError.message || 'Could not load the administrator.'));
+  }, []);
+
+  async function save(event) {
+    event.preventDefault();
+    setError('');
+    setNotice('');
+    setSaving(true);
+    try {
+      await authApi.changePassword(current, next, confirmPassword);
+      setCurrent('');
+      setNext('');
+      setConfirmPassword('');
+      setNotice('Password updated. Other sessions were signed out.');
+    } catch (saveError) {
+      setError(saveError.message || 'Could not change the password.');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return <section className="card">
+    <h2>Administrator</h2>
+    <p className="note">This system has one administrator. Sign-in is checked by the server on every visit. Email reset is not available for this account.</p>
+    {admin && <p><b>{admin.name}</b><br /><span className="mono">{admin.email}</span></p>}
+    {error && <div className="alert" role="alert">{error}</div>}
+    {notice && <div className="alert" role="status">{notice}</div>}
+    <form className="admin-password-form" onSubmit={save}>
+      <label htmlFor="admin-current-password">Current password</label>
+      <input id="admin-current-password" type="password" autoComplete="current-password" required value={current} onChange={(event) => setCurrent(event.target.value)} />
+      <label htmlFor="admin-next-password">New password</label>
+      <input id="admin-next-password" type="password" autoComplete="new-password" required value={next} onChange={(event) => setNext(event.target.value)} />
+      <p className="note">Use 8 to 128 characters with an uppercase letter, a lowercase letter, and a number.</p>
+      <label htmlFor="admin-confirm-password">Re-enter new password</label>
+      <input id="admin-confirm-password" type="password" autoComplete="new-password" required value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} />
+      <button className="p" type="submit" disabled={saving} aria-busy={saving}>{saving ? 'Saving…' : 'Change password'}</button>
+    </form>
+  </section>;
+}
+
 function Settings() {
   const [tab, setTab] = useState('General');
   const [settings, setSettings] = useState(null);
   const [advanced, setAdvanced] = useState(null);
   const [capacity, setCapacity] = useState('30');
   const [newField, setNewField] = useState('');
-  const [invite, setInvite] = useState({ name: '', email: '', role: 'Academic Admin' });
   const [hook, setHook] = useState('');
   const [revealedKey, setRevealedKey] = useState('');
   const [confirm, setConfirm] = useState(null);
@@ -197,23 +247,7 @@ function Settings() {
       {toggle('Admin alert: failed payment', 'emailPay')}
     </section>}
 
-    {tab === 'Admin Roles' && <>
-      <section className="card p-4 mb-4">
-        <form className="btns" onSubmit={(event) => { event.preventDefault(); run(() => LMS.adminInviteAdmin(invite), 'Invitation sent', () => setInvite({ name: '', email: '', role: 'Academic Admin' })); }}>
-          <input aria-label="Admin name" placeholder="Name" required value={invite.name} onChange={(event) => setInvite({ ...invite, name: event.target.value })} />
-          <input aria-label="Admin email" type="email" placeholder="Email" required value={invite.email} onChange={(event) => setInvite({ ...invite, email: event.target.value })} />
-          <select aria-label="Admin role" value={invite.role} onChange={(event) => setInvite({ ...invite, role: event.target.value })}>{advanced.roles.map((role) => <option key={role}>{role}</option>)}</select>
-          <button className="p">Invite Admin</button>
-        </form>
-      </section>
-      <section className="card tbl"><table><thead><tr><th>Name</th><th>Email</th><th>Role</th><th></th></tr></thead><tbody>
-        {advanced.users.map((user) => <tr key={user.id}>
-          <td><b>{user.name}</b></td><td className="mono">{user.email}</td>
-          <td><select aria-label={`Role for ${user.name}`} value={user.role} onChange={(event) => { const role = event.target.value; if (role !== user.role) ask('Change admin role?', `Do you want to change ${user.name} from ${user.role} to ${role}? This changes their access.`, 'Change role', () => run(() => LMS.adminSetAdminRole(user.id, role), 'Role updated')); }}>{advanced.roles.map((role) => <option key={role}>{role}</option>)}</select></td>
-          <td><button className="l d" onClick={() => ask('Remove admin?', `Do you want to remove ${user.name} (${user.email}) from the admin team?`, 'Remove admin', () => run(() => LMS.adminRemoveAdmin(user.id), 'Admin removed'))}>Remove</button></td>
-        </tr>)}
-      </tbody></table></section>
-    </>}
+    {tab === 'Admin Roles' && <AdminAccount />}
 
     {tab === 'API & Integrations' && <section className="card">
       <div className="setting-row"><div><b>API key</b><p className="note">Keep this secret. Regenerating it stops the current key immediately.</p></div>

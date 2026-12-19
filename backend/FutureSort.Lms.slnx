@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/FutureSort.Lms.Api/FutureSort.Lms.Api.csproj" />
+    <Project Path="src/FutureSort.Lms.Application/FutureSort.Lms.Application.csproj" />
+    <Project Path="src/FutureSort.Lms.Domain/FutureSort.Lms.Domain.csproj" />
+    <Project Path="src/FutureSort.Lms.Infrastructure/FutureSort.Lms.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/FutureSort.Lms.Application.Tests/FutureSort.Lms.Application.Tests.csproj" />
+  </Folder>
+</Solution>

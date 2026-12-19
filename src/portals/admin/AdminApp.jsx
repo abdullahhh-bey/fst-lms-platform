@@ -11,8 +11,31 @@ import './admin.css';
 import '../../styles/theme-pro.css';
 import { Dashboard, LiveClasses, Teachers, Students, Batches, BatchDetail, ModuleDetail, CourseDetail, Meetings, Messages, Announcements, Demos, Finance, Settings, Activity } from './pages/AdminPages.jsx';
 import { errorText, pageNames, routes, navGroups, pageGroups } from './pages/shared.jsx';
+import SignIn from './pages/SignIn.jsx';
+import { authApi } from '../../lib/authApi.js';
+
+function initials(name) {
+  const letters = String(name || '').split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]);
+  return letters.join('').toUpperCase() || 'AD';
+}
 
 function AdminApp() {
+  const [admin, setAdmin] = useState(null);
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    let live = true;
+    authApi.me()
+      .then((user) => { if (live) setAdmin(user?.role === 'admin' ? user : null); })
+      .catch(() => { if (live) setAdmin(null); })
+      .finally(() => { if (live) setReady(true); });
+    return () => { live = false; };
+  }, []);
+  if (!ready) return <div className="admin-portal-root"><p className="admin-auth-status">Checking your sign-in…</p></div>;
+  if (!admin) return <div className="admin-portal-root"><SignIn onSignedIn={setAdmin} /></div>;
+  return <AdminConsole admin={admin} onSignedOut={() => setAdmin(null)} />;
+}
+
+function AdminConsole({ admin, onSignedOut }) {
   const [page, setPage] = useState(() => {
     const value = new URLSearchParams(window.location.search).get('page');
     return routes.includes(value) ? value : 'dashboard';
@@ -103,6 +126,10 @@ function AdminApp() {
     window.scrollTo({ top: 0, behavior: 'instant' });
   }
   function theme() { toggleTheme(); }
+  async function signOut() {
+    try { await authApi.logout(); } catch { /* The cookie is already gone. */ }
+    onSignedOut();
+  }
   const commandPages = routes.filter((route) => !['batch', 'course', 'module'].includes(route))
     .map((route) => ({ id: `page-${route}`, category: 'Pages', label: pageNames[route], icon: 'dashboard', page: route }));
   function toggleGroup(groupId) {
@@ -144,7 +171,7 @@ function AdminApp() {
           <div className="sidebar-brand"><strong>FutureSort LMS</strong><small>Admin Console</small></div>
           <button className="admin-sidebar-close" type="button" aria-label="Close navigation" onClick={() => setMobileOpen(false)}><Icon name="close" className="i" aria-hidden="true" /></button>
         </div>
-        <div className="pf"><Avatar name="Admin User" initials="AD" /><div className="sidebar-label"><b>Admin User</b><small>SUPER ADMIN</small></div></div>
+        <div className="pf"><Avatar name={admin.name} initials={initials(admin.name)} /><div className="sidebar-label"><b>{admin.name}</b><small>{admin.email}</small></div></div>
         <nav className="admin-nav" aria-label="Admin navigation">
           {navGroups.map((group) => {
             const single = group.items.length === 1;
@@ -206,8 +233,8 @@ function AdminApp() {
           </button>
           <span className="admin-page-title">{pageNames[page] || 'Admin'}</span>
           <CommandPalette pages={commandPages} items={commandItems} onNavigate={go} error={commandError} showTrigger={page !== 'dashboard'} />
-          <PortalMenus name="Administrator" email="root@futuresort.ai" notifications={notifications} notificationError={notificationError} onNavigate={go}
-            profilePage="settings" onTheme={theme} />
+          <PortalMenus name={admin.name} email={admin.email} notifications={notifications} notificationError={notificationError} onNavigate={go}
+            profilePage="settings" onTheme={theme} onSignOut={signOut} />
         </div>
         <div className="wrap" key={`${page}-${refreshKey}`}>
           {page === 'dashboard' ? <Dashboard go={go} /> : page === 'batches' ? <Batches go={go} /> : page === 'batch' ? <BatchDetail batchId={recordId} go={go} /> : page === 'course' ? <CourseDetail courseId={recordId} go={go} /> : page === 'module' ? <ModuleDetail moduleId={recordId} go={go} /> : page === 'students' ? <Students go={go} /> : page === 'teachers' ? <Teachers go={go} /> : page === 'demos' ? <Demos go={go} /> : page === 'live' ? <LiveClasses go={go} /> : page === 'meetings' ? <Meetings /> : page === 'messages' ? <Messages /> : page === 'announcements' ? <Announcements /> : page === 'finance' ? <Finance /> : page === 'settings' ? <Settings /> : page === 'activity' ? <Activity /> : null}

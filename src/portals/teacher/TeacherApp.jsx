@@ -1,6 +1,7 @@
 import { Icon } from '../../components/Icon.jsx';
 import React, { useEffect, useState } from 'react';
 import LMS from '../../lib/lms.js';
+import { authApi } from '../../lib/authApi.js';
 import { toggleTheme } from '../../lib/theme.js';
 import { Avatar, lockPageScroll } from '../../components/index.jsx';
 import './teacher-base.css';
@@ -11,15 +12,8 @@ import { SignIn, Header, Dashboard, Modules, Meetings, Attendance, ModuleWorkspa
 import { errorText, pageNames, routes, navRoutes } from './pages/shared.jsx';
 
 function TeacherApp() {
-  const [auth, setAuth] = useState(() => {
-    try {
-      if (LMS.session()?.role !== 'teacher') return { teacher: null, error: '' };
-      return { teacher: LMS.me(), error: '' };
-    } catch (error) {
-      if (error.status === 401) { LMS.logout(); return { teacher: null, error: '' }; }
-      return { teacher: null, error: error.message || 'Could not load your account.' };
-    }
-  });
+  const [auth, setAuth] = useState({ teacher: null, error: '' });
+  const [ready, setReady] = useState(false);
   const [page, setPage] = useState(() => {
     const value = new URLSearchParams(window.location.search).get('page');
     return routes.includes(value) ? value : 'dashboard';
@@ -35,6 +29,28 @@ function TeacherApp() {
   const [notificationError, setNotificationError] = useState('');
 
   useEffect(() => {
+    let live = true;
+    authApi.me()
+      .then((user) => {
+        if (!live) return;
+        if (user?.role !== 'teacher') {
+          LMS.logout();
+          setAuth({ teacher: null, error: '' });
+          return;
+        }
+        LMS.establishTeacherSession(user.email);
+        setAuth({ teacher: LMS.me(), error: '' });
+      })
+      .catch(() => {
+        if (!live) return;
+        LMS.logout();
+        setAuth({ teacher: null, error: '' });
+      })
+      .finally(() => { if (live) setReady(true); });
+    return () => { live = false; };
+  }, []);
+
+  useEffect(() => {
     const media = window.matchMedia('(max-width: 820px)');
     const updateViewport = () => setIsMobile(media.matches);
     media.addEventListener('change', updateViewport);
@@ -42,8 +58,8 @@ function TeacherApp() {
   }, []);
 
   useEffect(() => {
-    document.title = `${pageNames[page] || 'Teacher'} · FutureSort LMS`;
-  }, [page]);
+    document.title = auth.teacher ? `${pageNames[page] || 'Teacher'} · FutureSort LMS` : 'Sign in · FutureSort LMS';
+  }, [page, auth.teacher]);
 
   useEffect(() => {
     if (!isMobile && mobileOpen) setMobileOpen(false);
@@ -130,12 +146,14 @@ function TeacherApp() {
     window.scrollTo({ top: 0, behavior: 'instant' });
   }
   function signOut() {
+    void authApi.logout().catch(() => {});
     LMS.logout();
     setAuth({ teacher: null, error: '' });
     window.history.replaceState({}, '', window.location.pathname);
   }
   function theme() { toggleTheme(); }
 
+  if (!ready) return <div className="teacher-portal-root"><main className="wrap"><p className="note">Checking your sign-in…</p></main></div>;
   if (auth.error) return <div className="teacher-portal-root"><main className="wrap"><div className="err" role="alert">{auth.error}</div></main></div>;
   if (!auth.teacher) return <div className="teacher-portal-root"><SignIn onSignedIn={() => { try { setAuth({ teacher: LMS.me(), error: '' }); } catch (error) { setAuth({ teacher: null, error: error.message }); } }} /></div>;
 

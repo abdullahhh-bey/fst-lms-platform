@@ -36,6 +36,7 @@ CREATE TABLE accounts (
   CHECK ((role = 'admin') = (admin_role IS NOT NULL))
 );
 CREATE UNIQUE INDEX accounts_email_lower_idx ON accounts (lower(email));
+CREATE UNIQUE INDEX accounts_one_admin_idx ON accounts ((true)) WHERE role = 'admin';
 
 CREATE TABLE auth_sessions (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -46,6 +47,16 @@ CREATE TABLE auth_sessions (
   created_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX auth_sessions_account_idx ON auth_sessions (account_id, expires_at);
+
+CREATE TABLE password_reset_tokens (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  account_id uuid NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+  token_hash text NOT NULL UNIQUE,
+  expires_at timestamptz NOT NULL,
+  used_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX password_reset_tokens_account_idx ON password_reset_tokens (account_id, created_at DESC);
 
 CREATE TABLE teachers (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
